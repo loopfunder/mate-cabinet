@@ -1,6 +1,10 @@
 import { shade, squareName, inCheck } from './engine.js';
 import { describeBoard, loadCatalog, movesFor, pieceNames, tryMove, studyNotes } from './catalog.js';
 
+import { Cabinet } from './live.js';
+
+export let cabinet;
+export const selectedStudy = () => current?.id;
 const byId = (id) => document.getElementById(id);
 const board = byId('board');
 const promotion = byId('promotion');
@@ -38,46 +42,93 @@ function thumbnail(path, className = 'thumbnail') {
   return img;
 }
 
-function paintWorkshop(slots) {
-  if (!slots.length) return;
-  byId('workshop').hidden = false;
-  byId('slot-count').textContent = `${slots.length} open`;
-  for (const tier of ['starter', 'standard', 'showcase']) {
-    const section = element('details', 'slot-tier');
-    const cohort = slots.filter(slot => slot.detail.tier === tier);
-    if (!cohort.length) continue;
-    section.append(element('summary', '', `${tier[0].toUpperCase() + tier.slice(1)} · ${cohort.length} slots`));
-    section.open = tier === 'starter';
-    const cards = element('ul', 'slot-list');
-    for (const { id, title, detail } of cohort) {
-      const card = element('li', 'slot-card');
-      const header = element('div', 'slot-card-head');
-      const heading = element('div');
-      heading.append(element('p', 'card-meta', `${id.toUpperCase()} · ${tier}`), element('h3', '', title));
-      header.append(thumbnail(detail.preview, 'slot-plate'), heading);
-      card.append(header, element('p', 'slot-summary', detail.summary),
-        element('strong', 'effort', `${detail.effort.minutes} min · ${detail.effort.model} model`),
-        element('p', 'effort-why', detail.effort.why));
-      const spec = element('details', 'slot-needs');
-      spec.append(element('summary', '', 'Composition requirements'));
-      const needs = element('ul');
-      for (const line of detail.needs) needs.append(element('li', '', line));
-      spec.append(needs);
-      const add = element('a', 'slot-add', 'Add this piece with your own agent');
-      add.href = 'https://loopfunder.com/help-build/mate-cabinet';
-      card.append(spec, add);
-      cards.append(card);
-    }
-    section.append(cards);
-    byId('slot-list').append(section);
-  }
+let slotSignature;
+const slotNodes = new Map();
+const tiers = new Map();
+
+export function markerLabel(row) {
+  if (!row) return 'Open';
+  if (row.state === 'accepted') return 'Accepted · awaiting publication';
+  if (row.state === 'claimed') return row.handle ? `Claimed by ${row.handle}` : 'Claimed';
+  return row.handle ? `Being checked · ${row.handle}` : 'Being checked';
 }
 
-function paintShelf() {
+function paintWorkshop(slots, show) {
+  byId('workshop').hidden = !show || !slots.length;
+  if (!show) return;
+  const signature = JSON.stringify([slots,[...cabinet.removed.keys()]]);
+  if (signature !== slotSignature) {
+    slotSignature = signature;
+    const expanded = new Set([...slotNodes].filter(([,n]) => n.card.open).map(([id]) => id));
+    const openTiers = new Map([...tiers].map(([name,section]) => [name,section.open]));
+    slotNodes.clear();
+    tiers.clear();
+    byId('slot-list').replaceChildren();
+    for (const tier of ['starter', 'standard', 'showcase']) {
+      const cohort = slots.filter(slot => slot.detail.tier === tier);
+      if (!cohort.length) continue;
+      const section = element('details', 'slot-tier');
+      tiers.set(tier, section);
+      section.append(element('summary', '', `${tier[0].toUpperCase() + tier.slice(1)} · ${cohort.length} slots`));
+      section.open = openTiers.get(tier) ?? tier === 'starter';
+      const cards = element('ul', 'slot-list');
+      for (const {id,title,detail} of cohort) {
+        const item = element('li');
+        item.dataset.slot = id;
+        item.id = id;
+        const card = element('details', 'slot-card');
+        card.open = expanded.has(id);
+        const header = element('summary', 'slot-card-head');
+        const heading = element('span');
+        const status = element('span','slot-state');
+        heading.append(element('span','card-meta', `${id.toUpperCase()} · ${tier}`),
+          element('strong','card-title',title), status);
+        const preview = cabinet.removed.has(id) ? './src/mark.svg' : detail.preview;
+        header.append(thumbnail(preview, 'slot-plate'), heading);
+        const effort = detail.effort;
+        card.append(header, element('p', 'slot-summary', detail.summary),
+          element('strong', 'effort', `${effort.minutes} min · ${effort.model} model`),
+          element('p', 'effort-why', effort.why));
+        const spec = element('details', 'slot-needs');
+        spec.append(element('summary', '', 'Composition requirements'));
+        const needs = element('ul');
+        for (const line of detail.needs) needs.append(element('li', '', line));
+        spec.append(needs);
+        const how = element('p', 'how', 'How it works · Reserve this study, then give the brief to your agent to compose and check the position.');
+        const add = element('a', 'slot-add', 'Claim this spot');
+        add.href = `https://loopfunder.com/help-build/mate-cabinet?claim=${id}`;
+        card.append(spec, how, add);
+        item.append(card);
+        cards.append(item);
+        slotNodes.set(id,{card,header,status,how,add,section});
+      }
+      section.append(cards);
+      byId('slot-list').append(section);
+    }
+  }
+  let open = 0;
+  for (const [id,{card,header,status,how,add}] of slotNodes) {
+    const row = cabinet.marker(id);
+    const label = markerLabel(row);
+    if (label !== status.textContent) status.textContent = label;
+    card.dataset.state = row?.state ?? 'open';
+    header.title = label;
+    how.hidden = add.hidden = Boolean(row);
+    if (!row) open++;
+  }
+  byId('slot-count').textContent = `${open} open`;
+}
+
+function paintShelf(outlines, arrivals, landings) {
+  shelf.replaceChildren();
+  links.clear();
   for (const entry of entries) {
     const li = element('li');
     const a = element('a', 'study-link');
     a.href = `#${entry.id}`;
+    li.dataset.slot = entry.id;
+    if (landings.has(entry.id)) li.className = 'arriving';
+    if (current?.id === entry.id) a.setAttribute('aria-current','true');
     links.set(entry.id, a);
     const details = element('span', 'card-details');
     details.append(
@@ -88,6 +139,8 @@ function paintShelf() {
     );
     const arrow = element('span', 'card-arrow', '↗');
     arrow.setAttribute('aria-hidden', 'true');
+    const arrival = arrivals.get(entry.id);
+    if (arrival) details.append(element('span', 'arrival-note', `Placed by ${arrival.handle || entry.author}`));
     a.append(thumbnail(`thumbs/${entry.id}.svg`), details, arrow);
     li.append(a);
     shelf.append(li);
@@ -100,7 +153,15 @@ function paintShelf() {
       byId('study').scrollIntoView({ block: 'start' });
     });
   }
-  byId('study-count').textContent = `${entries.length} ${entries.length === 1 ? 'study' : 'studies'}`;
+  for (const row of outlines) {
+    const item = element('li','historical');
+    item.dataset.slot = row.item_id;
+    item.append(element('strong','card-title',row.title || row.item_id),
+      element('span','card-meta',`${row.item_id} · Historical position`));
+    shelf.append(item);
+  }
+  const total = entries.length + outlines.length;
+  byId('study-count').textContent = `${total} ${total === 1 ? 'study' : 'studies'}`;
 }
 
 function setCursor(square, focus = false) {
@@ -222,7 +283,7 @@ function reset() {
 }
 
 function showStudy(entry) {
-  if (current?.id === entry.id) return;
+  if (current === entry) return;
   links.get(current?.id)?.removeAttribute('aria-current');
   current = entry;
   links.get(entry.id)?.setAttribute('aria-current', 'true');
@@ -257,11 +318,37 @@ function showStudy(entry) {
   byId('study').hidden = false;
 }
 
+// Replay uses the same playing table. Keep the solver's place when it returns.
+export function saveTable() {
+  const entry = current;
+  const moveState = {selected, last, cursor, text:feedback.textContent, tone:feedback.dataset.tone,
+    notes:byId('analysis').open, choices:[...promotion.children]};
+  return {
+    id:entry?.id,
+    restore() {
+      if (!entry || current?.id !== entry.id || current.fen !== entry.fen) return;
+      selected = moveState.selected;
+      last = moveState.last;
+      redrawSelection();
+      setCursor(moveState.cursor);
+      say(moveState.text,moveState.tone);
+      byId('analysis').open = moveState.notes;
+      promotion.replaceChildren(...moveState.choices);
+      promotion.hidden = !moveState.choices.length;
+    },
+  };
+}
+
 function followHash() {
   const id = location.hash.slice(1);
   const entry = entries.find((candidate) => candidate.id === id);
   if (entry) showStudy(entry);
-  else if (!current || id === '') showStudy(entries.find(e => e.id === 'c036') ?? entries.find(e => e.tier === 'showcase') ?? entries[0]);
+  else if (slotNodes.has(id)) {
+    const {card,section,header} = slotNodes.get(id);
+    card.open = section.open = true;
+    header.focus();
+  }
+  else if (entries.length && (!current || id === '')) showStudy(entries.find(e => e.id === 'c036') ?? entries.find(e => e.tier === 'showcase') ?? entries[0]);
 }
 
 board.addEventListener('click', (event) => {
@@ -314,20 +401,49 @@ byId('copy-link').addEventListener('click', async () => {
   }
 });
 
-try {
-  const catalog = await loadCatalog();
-  entries = catalog.entries;
-  entries.sort((a, b) => Number(b.tier === 'showcase') - Number(a.tier === 'showcase'));
-  paintShelf();
-  paintWorkshop(catalog.slots);
-  if (entries.length) {
-    followHash();
-    window.addEventListener('hashchange', followHash);
-    window.addEventListener('popstate', followHash);
+let shelfSignature;
+let previousIds = new Set();
+
+export function drawCabinet(frame = null, preferred, animate = true) {
+  const visible = frame?.entries ?? cabinet.entries();
+  const outlines = frame?.outlines ?? [];
+  const arrivals = !frame || frame.end ? cabinet.arrivals : new Map();
+  const signature = JSON.stringify([visible.map(({pos,moves,...study}) => study), outlines, [...arrivals]]);
+  const focus = document.activeElement;
+  const focusId = focus?.closest('[data-slot]')?.dataset.slot;
+  if (shelfSignature !== signature) {
+    const landings = new Set(visible.filter(e => animate && shelfSignature && !previousIds.has(e.id)).map(e => e.id));
+    previousIds = new Set(visible.map(e => e.id));
+    shelfSignature = signature;
+    entries = visible;
+    paintShelf(outlines, arrivals, landings);
   }
-  loadStatus.dataset.state = catalog.preview ? 'preview' : 'ready';
-  loadStatus.textContent = catalog.preview ? 'The full index is unavailable. Showing the available reference studies.' : entries.length ? '' : 'The shelves are empty. The first checked study will appear here, ready to play.';
+  paintWorkshop(cabinet.slots(), !frame || frame.end);
+  const chosen = entries.find(e => e.id === preferred) ?? entries.find(e => e.id === current?.id) ??
+    entries.find(e => e.id === location.hash.slice(1)) ?? entries.find(e => e.tier === 'showcase') ?? entries[0];
+  if (chosen) {
+    if (JSON.stringify(current) !== JSON.stringify(chosen)) showStudy(chosen);
+  } else {
+    current = null;
+    byId('study').hidden = true;
+    document.title = 'Mate Cabinet';
+  }
+  if (focusId && !focus.isConnected) {
+    (links.get(focusId) ?? slotNodes.get(focusId)?.header ?? byId('replay-link')).focus();
+  }
+  loadStatus.dataset.state = cabinet.catalog.preview ? 'preview' : 'ready';
+  loadStatus.textContent = frame && !entries.length ? 'No playable position at this point in the replay.' :
+    cabinet.catalog.preview ? 'The full index is unavailable. Showing the available reference studies.' :
+    entries.length ? '' : 'The shelves are empty. The first checked study will appear here, ready to play.';
   loadStatus.hidden = !loadStatus.textContent;
+}
+
+try {
+  cabinet = new Cabinet(await loadCatalog());
+  drawCabinet(null, location.hash.slice(1), false);
+  if (slotNodes.has(location.hash.slice(1))) followHash();
+  window.addEventListener('hashchange', followHash);
+  window.addEventListener('popstate', followHash);
 } catch {
   loadStatus.replaceChildren(element('strong', '', 'The cabinet could not be opened.'), element('p', '', 'Your connection may have been interrupted.'));
   const retry = element('a', '', 'Try loading again');

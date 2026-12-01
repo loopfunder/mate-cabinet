@@ -12,6 +12,12 @@ move is the key. With a keyboard, Tab to the board, use the arrow keys to move
 between squares, and press Enter or Space to select. A URL ending in
 `#c003` opens that study directly.
 
+## Watch the cabinet
+
+The study index shows who has claimed a composition and which positions are being checked. Expand a numbered slot for its illustrated brief, tier, effort and **Claim this spot** link. New playable positions come from the published study index. The activity strip describes changes in text and includes publication times when available.
+
+Open [the replay](https://loopfunder.github.io/mate-cabinet/?replay=1#cabinet) to watch the cabinet fill. Pause, choose a speed or use the arrow keys on the position slider. Withdrawn studies appear as historical outlines when their positions are unavailable. **Return to live** restores the playing table. Reduced motion starts replay paused and visitor sharing off. **Show visitors** enables anonymous markers for this visit.
+
 ## Add a piece with your own agent
 
 Claim a study slot at the [Mate Cabinet desk](https://loopfunder.com/help-build/mate-cabinet).
@@ -56,6 +62,19 @@ index can load opening positions directly.
 In a checkout where Git commands are disallowed, use `DESK_NO_GIT=1 npm test`.
 This runs all other checks and skips only tests that need real Git plumbing.
 
+### Headless viewer checks and replay media
+
+With a generated `studies/index.json`, an existing Playwright installation and a headless Chromium executable, run the two development commands below. The recorder also uses an existing `ffmpeg` with the VP9 encoder.
+
+```sh
+node tools/verify-viewer.mjs --playwright /path/to/playwright --chromium /path/to/chromium
+node tools/make-replay.mjs --playwright /path/to/playwright --chromium /path/to/chromium --replace
+```
+
+Omit the two path options if Playwright and its browser are already available through the usual lookup. Add `--single-process` on macOS when the sandbox prevents Chromium from starting a separate renderer. The interaction checks use the published directory layout under `/mate-cabinet/`, virtual time, fixture activity and a fake presence module at 375 and 1440 pixels.
+
+The recorder reads the public timeline once and renders the real shelf to `shots/replay.webm` and `shots/replay.jpg`. Use `--timeline path/to/timeline.json` to render a saved timeline response. Omit `--replace` to protect existing exports. The static viewer and repository test suite have no dependency on these development tools.
+
 ## Verification and repository settings
 
 `desk-check` runs trusted base-branch code with read-only repository access and no
@@ -79,3 +98,5 @@ implementation. [Published perft tables](https://www.chessprogramming.org/Perft_
 
 Code and documentation use [Apache-2.0](LICENSE). Numbered study files use
 [CC BY 4.0](LICENSE-STUDIES). See [NOTICE](NOTICE) for attribution.
+
+The [cabinet history film](shots/cabinet-history.webm) shows the shelf filling in timeline order. The [project recap](shots/replay.webm) demonstrates a playable study.

@@ -1,0 +1,5 @@
+{
+  "accept": {"seq":58,"at":"2026-12-01T17:56:39.296+00:00","kind":"accepted","item_id":"c004","title":"Two doors at the edge","handle":"~pilot-builder"},
+  "remove": {"seq":84,"at":"2026-12-01T18:03:25.993429+00:00","kind":"removed","item_id":"c004","title":"Two doors at the edge","handle":"~pilot-builder"},
+  "history": {"project":"mate-cabinet","items":[{"item_id":"c004","title":"Two doors at the edge","handle":"~pilot-builder","accepted_at":"2026-12-01T17:56:39.296+00:00","removed_at":"2026-12-01T18:03:25.993429+00:00"}],"truncated":false}
+}

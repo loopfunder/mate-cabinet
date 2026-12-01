@@ -25,20 +25,36 @@ export function parseCatalog(data) {
   }).sort((a, b) => a.id.localeCompare(b.id));
 }
 
-async function loadJson(relativePath) {
-  const response = await fetch(new URL(relativePath, import.meta.url));
+async function loadJson(relativePath, signal) {
+  const timeout = AbortSignal.timeout(8000);
+  const response = await fetch(new URL(relativePath, import.meta.url), {cache:'no-store',
+    signal:signal ? AbortSignal.any([signal,timeout]) : timeout});
   if (!response.ok) throw new Error('could not load study data');
   return response.json();
 }
 
+export function validBrief(slot) {
+  const detail = slot?.detail;
+  return typeof slot?.id === 'string' && /^c(?:00[4-9]|0[12][0-9]|03[0-3])$/.test(slot.id) &&
+    typeof slot.title === 'string' && typeof detail?.summary === 'string' &&
+    detail.preview === `thumbs/slot-${slot.id}.svg` && ['starter','standard','showcase'].includes(detail.tier) &&
+    Number.isInteger(detail.effort?.minutes) && detail.effort.minutes > 0 &&
+    ['light','standard','heavy'].includes(detail.effort.model) && typeof detail.effort.why === 'string' &&
+    Array.isArray(detail.needs) && detail.needs.every(line => typeof line === 'string');
+}
+
+export async function loadIndex(signal) {
+  const data = await loadJson('../studies/index.json', signal);
+  const entries = parseCatalog(data);
+  entries.sort((a,b) => Number(b.tier === 'showcase') - Number(a.tier === 'showcase'));
+  const occupied = new Set(entries.map(entry => entry.id));
+  const slots = (data.slots ?? []).filter(slot => validBrief(slot) && !occupied.has(slot.id));
+  return { entries, slots, preview: false };
+}
+
 export async function loadCatalog() {
   try {
-    const data = await loadJson('../studies/index.json');
-    const entries = parseCatalog(data);
-    const occupied = new Set(entries.map(entry => entry.id));
-    const slots = (data.slots ?? []).filter(slot => idPattern.test(slot.id) && !occupied.has(slot.id) &&
-      slot.detail?.preview === `thumbs/slot-${slot.id}.svg` && ['starter', 'standard', 'showcase'].includes(slot.detail.tier));
-    return { entries, slots, preview: false };
+    return await loadIndex();
   } catch {
     const ids = ['c001', 'c002', 'c003', 'c034', 'c035', 'c036'];
     const settled = await Promise.allSettled(ids.map(async (id, i) => {

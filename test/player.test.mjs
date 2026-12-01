@@ -98,7 +98,8 @@ test('phone taps focus move feedback and keyboard moves focus the destination', 
     assert.ok(workshop.some(node => node.textContent === text), text);
   }
   assert.ok(workshop.some(node => node.src === detail.preview));
-  assert.ok(workshop.some(node => node.href === 'https://loopfunder.com/help-build/mate-cabinet'));
+  assert.ok(workshop.some(node => node.textContent === 'Claim this spot' &&
+    node.href === 'https://loopfunder.com/help-build/mate-cabinet?claim=c024'), 'claim opens the named composition slot');
   assert.ok(all(getElementById('study-list')).some(node => node.src === 'thumbs/c003.svg'));
   const move = entry.moves.find((candidate) => !candidate.promotion);
   const square = (sq) => created.find((node) => node.dataset.square === String(sq));

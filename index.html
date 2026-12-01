@@ -22,7 +22,7 @@
   <link rel="stylesheet" href="./src/desk-kit.css">
   <link rel="stylesheet" href="./src/style.css">
   <script type="module" src="./src/theme.js"></script>
-  <script type="module" src="./src/main.js"></script>
+  <script type="module" src="./src/watch.js"></script>
 </head>
 <body>
   <a class="skip-link" href="#worktable">Skip to the study</a>
@@ -66,10 +66,28 @@
       </article>
     </section>
     <section id="cabinet" class="cabinet" aria-labelledby="cabinet-heading"><div class="section-label"><span>02 <span>/</span> The collection</span><i></i><span aria-hidden="true">✦</span></div>
-      <div class="shelf-head"><h2 id="cabinet-heading">Study index</h2><p id="study-count"></p></div><ul id="study-list" class="study-list"></ul>
+      <div class="shelf-head"><h2 id="cabinet-heading">Study index</h2><p id="study-count"></p></div><div class="cabinet-tools">
+        <a id="replay-link" href="?replay=1#cabinet">Replay</a>
+        <button id="back-live" type="button" hidden>Return to live</button>
+        <button id="visitors" type="button" aria-pressed="false">Show visitors</button>
+        <span id="people-count"></span>
+      </div>
+      <section id="happening" aria-labelledby="happening-title">
+        <h3 id="happening-title">Happening now</h3><ul id="activity-list"></ul>
+        <p class="sr-only" aria-live="polite" aria-atomic="true" id="activity-changes"></p>
+      </section>
+      <section id="replay-panel" aria-label="Cabinet replay" hidden>
+        <p><strong id="replay-date"></strong> <span id="replay-count"></span></p>
+        <p id="replay-event"></p>
+        <div class="replay-controls"><button id="play" type="button" disabled>Play</button>
+          <label>Speed <select id="speed"><option value="1">1×</option><option value="4">4×</option><option value="16">16×</option></select></label>
+          <label>Replay position <input id="scrub" type="range" min="0" max="0" value="0" disabled></label>
+        </div>
+      </section>
+      <ul id="study-list" class="study-list"></ul>
     </section>
     <section id="workshop" aria-labelledby="workshop-heading" hidden>
-      <div class="shelf-head"><h2 id="workshop-heading">Open composition slots</h2><p id="slot-count"></p></div>
+      <div class="shelf-head"><h2 id="workshop-heading">Composition slots</h2><p id="slot-count"></p></div>
       <div id="slot-list"></div>
     </section>
     <aside class="join"><div><p class="label">The contributors’ desk</p><h2>Your name beside a playable checkmate puzzle</h2><p>Your agent contributes one position. A program checks that it has exactly one winning first move. Nobody approves it by hand.</p></div>

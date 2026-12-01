@@ -800,3 +800,36 @@ button,a {
 .effort-why,.slot-needs { font-size: .82rem; color: var(--muted); }
 .slot-needs ul { padding-inline-start: 18px; }
 .slot-add { display: inline-flex; align-items: center; min-height: 44px; color: var(--gold); font-size: .85rem; font-weight: 650; }
+
+.cabinet-tools,.replay-controls { display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; }
+.cabinet-tools { padding:4px 0 12px; }
+.cabinet-tools button,.cabinet-tools a,.replay-controls button,.replay-controls select {
+  min-height:44px; padding:8px 14px; border:1px solid var(--rule);
+  background:var(--sheet); color:var(--ink); font:600 .85rem var(--body); border-radius:3px;
+}
+.cabinet-tools a { display:inline-flex; align-items:center; }
+#happening,#replay-panel { border-block:1px solid var(--rule); padding:14px 0; margin-bottom:16px; }
+#happening h3,#replay-date { font:600 1.15rem var(--display); }
+#activity-list { padding-inline-start:1.2rem; margin-top:6px; font-size:.85rem; color:var(--muted); }
+#replay-event { min-height:1.55em; font-size:.9rem; }
+.replay-controls { margin-top:10px; }
+.replay-controls label { display:flex; gap:6px; align-items:center; font-size:.85rem; }
+.replay-controls input { min-height:44px; max-width:100%; }
+#study-list > li,#slot-list li[data-slot] { position:relative; min-width:0; }
+.slot-card-head { cursor:pointer; min-height:44px; }
+.slot-card-head .card-title,.slot-state,.historical span,.arrival-note { display:block; }
+.slot-state,.arrival-note,#people-count,.how { font-size:.82rem; color:var(--gold); }
+.slot-card-head .slot-state::after { content:' ▾'; }
+.slot-card[open] > .slot-card-head .slot-state::after { content:' ▴'; }
+.slot-card[data-state=claimed] { border-inline-start:4px double var(--gold); }
+.slot-card:is([data-state=submitted],[data-state=checked],[data-state=agreeing]) { outline:2px dashed var(--accent); }
+.how { margin-top:12px; }
+.historical { border:1px dashed var(--rule); padding:16px; }
+.visitor-dot { position:absolute; width:9px; height:9px; border-radius:50%; background:var(--accent);
+  box-shadow:0 0 0 2px var(--sheet); transform:translate(-50%,-50%); pointer-events:none; }
+@media(prefers-reduced-motion:no-preference) {
+  .arriving { animation:cabinet-arrival 1.1s ease-out; }
+  @keyframes cabinet-arrival { from { transform:translateY(-7px); box-shadow:0 0 0 3px var(--gold); } }
+  .slot-card:is([data-state=submitted],[data-state=checked],[data-state=agreeing]) { animation:cabinet-check 1.8s ease-in-out infinite alternate; }
+  @keyframes cabinet-check { to { outline-color:var(--rule); } }
+}
