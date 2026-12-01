@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "catalog": "studies",
+  "index": "studies/index.json",
+  "checker": "study.mjs",
+  "stage": "study",
+  "registry": "build-studies-index.mjs",
+  "seedIds": [
+    "c001",
+    "c002",
+    "c003"
+  ],
+  "specs": true,
+  "pages": [
+    "index.html",
+    "src",
+    "studies",
+    "LICENSE",
+    "LICENSE-STUDIES",
+    "NOTICE"
+  ]
+}
