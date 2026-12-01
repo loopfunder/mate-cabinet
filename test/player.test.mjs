@@ -1,0 +1,111 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import * as ui from '../src/catalog.js';
+
+const fen = '1b6/Ppk5/8/1K6/1P6/3R4/8/8 w - - 0 1';
+const study = { id: 'c003', title: 'A Knight at the Rim', author: '~curator', fen, mate_in: 3, pieces: 7, key: 'a7a8n' };
+test('catalog validates the index, preserves authors and refuses malformed records', () => {
+  const [entry] = ui.parseCatalog({ version: 1, studies: [study] });
+  assert.equal(entry.author, '~curator');
+  assert.equal(entry.pos.board.filter((p) => p !== '.').length, 7);
+  for (const bad of [{ ...study, id: '../c003' }, { ...study, key: 'a7a8' }, { ...study, author: null }, { ...study, fen: 'invalid' }]) {
+    assert.throws(() => ui.parseCatalog({ version: 1, studies: [bad] }));
+  }
+  assert.throws(() => ui.parseCatalog({ version: 1, studies: [study, study] }));
+  assert.throws(() => ui.parseCatalog({ version: 2, studies: [] }));
+});
+
+test('promotion feedback distinguishes the four legal moves and their common destination', () => {
+  const [entry] = ui.parseCatalog({ version: 1, studies: [study] });
+  const candidate = ui.movesFor(entry, 48, 56);
+  assert.equal(candidate.length, 4);
+  assert.equal(ui.tryMove(entry, candidate.find((m) => m.promotion === 'n')).correct, true);
+  assert.equal(ui.tryMove(entry, candidate.find((m) => m.promotion === 'q')).correct, false);
+  assert.equal(ui.movesFor(entry, 48, 55).length, 0);
+  assert.match(ui.describeBoard(entry.pos), /White:.*pawn a7.*Black:.*king c7/);
+});
+
+test('the static page connects the board, feedback and shelf without a CDN', () => {
+  const read = (name) => readFileSync(new URL(`../${name}`, import.meta.url), 'utf8');
+  const html = read('index.html');
+  assert.match(html, /name="viewport"/);
+  assert.match(html, /id="board"[^>]*role="grid"/);
+  assert.match(html, /id="feedback"[^>]*role="status"/);
+  assert.match(html, /id="study-list"/);
+  assert.ok(html.indexOf('id="study-heading"') < html.indexOf('id="board"'), 'the Tab order must reach the board after the heading');
+  assert.match(html, /https:\/\/loopfunder\.com\/help-build\/mate-cabinet/);
+  assert.ok(!/(?:src|href)="(?:https?:)?\/\/(?!loopfunder\.com\/help-build\/mate-cabinet)/.test(html));
+  assert.ok(!/\b(?:innerHTML|outerHTML|insertAdjacentHTML|document\.write)\b/.test(read('src/main.js')));
+});
+
+test('long contributor handles may wrap inside the study byline', () => {
+  const css = readFileSync(new URL('../src/style.css', import.meta.url), 'utf8');
+  const byline = css.match(/\.byline\s*\{([^}]*)\}/)[1];
+  assert.match(byline, /overflow-wrap:\s*anywhere/);
+});
+
+test('phone taps focus move feedback and keyboard moves focus the destination', async (t) => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const feedback = html.match(/<p id="feedback"[^>]*>/)[0];
+  assert.match(feedback, /tabindex="-1"/);
+
+  let focused;
+  const created = [];
+  const element = () => {
+    const node = Object.assign(new EventTarget(), {
+      dataset: {}, classList: { toggle() {} },
+      append() {}, replaceChildren() {}, setAttribute() {},
+      focus() { focused = this; },
+    });
+    created.push(node);
+    return node;
+  };
+  const ids = new Map();
+  const getElementById = (id) => {
+    if (!ids.has(id)) ids.set(id, element());
+    return ids.get(id);
+  };
+  Object.assign(globalThis, {
+    document: { getElementById, createElement: element },
+    location: { hash: '#c003' },
+    window: Object.assign(new EventTarget(), { matchMedia: () => ({ matches: true }) }),
+  });
+  t.after(() => { delete globalThis.document; delete globalThis.location; delete globalThis.window; });
+  t.mock.method(globalThis, 'fetch', async () => Response.json({ version: 1, studies: [study] }));
+  await import('../src/main.js');
+
+  const [entry] = ui.parseCatalog({ version: 1, studies: [study] });
+  const move = entry.moves.find((candidate) => !candidate.promotion);
+  const square = (sq) => created.find((node) => node.dataset.square === String(sq));
+  const board = getElementById('board');
+  for (const detail of [1, 0]) {
+    for (const sq of [move.from, move.to]) {
+      board.closest = () => square(sq);
+      board.dispatchEvent(Object.assign(new Event('click'), { detail }));
+    }
+    assert.equal(focused, detail ? getElementById('feedback') : square(move.to));
+  }
+});
+
+test('page assets and the missing-index fallback stay under the project directory', async (t) => {
+  const page = new URL('https://example.test/cabinet/play/index.html#c003');
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  for (const [, relative] of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
+    const url = new URL(relative, page);
+    if (url.origin === page.origin) assert.ok(url.pathname.startsWith('/cabinet/play/'), relative);
+  }
+  const studyDir = new URL('../studies/', import.meta.url);
+  const requests = [];
+  t.mock.method(globalThis, 'fetch', async (url) => {
+    assert.equal(new URL('.', url).href, studyDir.href);
+    const file = url.pathname.split('/').at(-1);
+    requests.push(file);
+    if (file === 'index.json') return new Response(null, { status: 404 });
+    return new Response(readFileSync(url));
+  });
+  const catalog = await ui.loadCatalog();
+  assert.equal(catalog.preview, true);
+  assert.deepEqual(requests, ['index.json', 'c001.json', 'c002.json', 'c003.json']);
+  assert.deepEqual(catalog.entries.map((entry) => entry.id), ['c001', 'c002', 'c003']);
+});

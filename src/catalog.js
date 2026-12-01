@@ -1,0 +1,65 @@
+import { parseFen, legalMoves, moveName, squareName, proveMate } from './engine.js';
+
+export const pieceNames = { k: 'king', q: 'queen', r: 'rook', b: 'bishop', n: 'knight', p: 'pawn' };
+const idPattern = /^c(?:00[1-9]|0[12][0-9]|03[0-3])(?![\s\S])/;
+const authorPattern = /^(?:~?[a-z0-9][a-z0-9-]{0,38}|Cabinet editors)(?![\s\S])/;
+
+export function parseCatalog(data) {
+  if (data?.version !== 1 || !Array.isArray(data.studies) || data.studies.length > 33) {
+    throw new Error('invalid cabinet index');
+  }
+  const seen = new Set();
+  return data.studies.map((entry) => {
+    if (!entry || typeof entry.id !== 'string' || !idPattern.test(entry.id) || seen.has(entry.id) ||
+        typeof entry.title !== 'string' || typeof entry.author !== 'string' || !authorPattern.test(entry.author) ||
+        ![2, 3].includes(entry.mate_in) || typeof entry.key !== 'string') {
+      throw new Error('invalid study record');
+    }
+    const pos = parseFen(entry.fen);
+    if (pos.turn !== 'w' || pos.kings.w === -1 || pos.kings.b === -1 ||
+        pos.board.filter((p) => p !== '.').length !== entry.pieces) throw new Error('invalid study position');
+    const moves = legalMoves(pos);
+    if (!moves.some((move) => moveName(move) === entry.key)) throw new Error('invalid study key');
+    seen.add(entry.id);
+    return { ...entry, pos, moves };
+  }).sort((a, b) => a.id.localeCompare(b.id));
+}
+
+async function loadJson(relativePath) {
+  const response = await fetch(new URL(relativePath, import.meta.url));
+  if (!response.ok) throw new Error('could not load study data');
+  return response.json();
+}
+
+export async function loadCatalog() {
+  try {
+    return { entries: parseCatalog(await loadJson('../studies/index.json')), preview: false };
+  } catch {
+    const seeds = await Promise.all(['c001', 'c002', 'c003'].map(async (id) => {
+      const study = await loadJson(`../studies/${id}.json`);
+      const pos = parseFen(study.fen);
+      const proof = proveMate(pos, study.mate_in);
+      if (proof.reason !== 'unique') throw new Error('seed needs a unique key');
+      return { ...study, author: 'Cabinet editors', pieces: pos.board.filter((p) => p !== '.').length, key: proof.keys[0] };
+    }));
+    return { entries: parseCatalog({ version: 1, studies: seeds }), preview: true };
+  }
+}
+
+export const movesFor = (entry, from, to) => entry.moves.filter((move) => move.from === from && (to === undefined || move.to === to));
+
+export function tryMove(entry, move) {
+  const name = moveName(move);
+  return { correct: name === entry.key, name };
+}
+
+export function describeBoard(pos) {
+  const groups = { White: [], Black: [] };
+  for (const [sq, p] of pos.board.entries()) {
+    if (p !== '.') groups[p === p.toUpperCase() ? 'White' : 'Black'].push(`${pieceNames[p.toLowerCase()]} ${squareName(sq)}`);
+  }
+  const rights = [
+    [1, 'White kingside'], [2, 'White queenside'], [4, 'Black kingside'], [8, 'Black queenside'],
+  ].filter(([bit]) => bit & pos.rights).map(([, label]) => label);
+  return `White to move. White: ${groups.White.join(', ')}. Black: ${groups.Black.join(', ')}. Castling rights: ${rights.join(', ') || 'none'}. En passant target: ${pos.ep < 0 ? 'none' : squareName(pos.ep)}.`;
+}

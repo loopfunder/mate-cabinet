@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A collection of original chess studies. Find the one first move that forces checkmate.">
+  <meta name="theme-color" content="#f5f1e6">
+  <title>Mate Cabinet</title>
+  <link rel="stylesheet" href="./src/style.css">
+  <script type="module" src="./src/main.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#study-heading">Skip to the study</a>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="wordmark" href="./"><span class="seal" aria-hidden="true">♞</span> Mate Cabinet</a>
+      <a class="nav-link" href="#cabinet">Browse studies <span aria-hidden="true">↓</span></a>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="intro">
+      <h1>Mate Cabinet</h1>
+      <p>Find the one move that sets up checkmate.</p>
+    </div>
+
+    <p id="load-status" class="load-status" role="status">Loading the cabinet…</p>
+    <section id="study" class="study" aria-labelledby="study-heading" hidden>
+      <div class="study-copy">
+        <p class="eyebrow" id="stipulation"></p>
+        <h2 id="study-heading" tabindex="-1"></h2>
+        <p class="byline"><span id="author"></span><span class="middot" aria-hidden="true">·</span><span id="pieces"></span></p>
+      </div>
+
+      <div class="board-wrap">
+        <div id="board" class="board" role="grid" aria-label="Chessboard, White at the bottom" aria-describedby="board-help board-description"></div>
+        <p id="board-description" class="sr-only"></p>
+      </div>
+
+      <div class="instructions">
+        <h3>Play the first move</h3>
+        <p id="board-help">Select a White piece, then a destination. On a keyboard, use the arrow keys to move around the board and Enter to select.</p>
+        <div id="promotion" class="promotion" role="group" aria-label="Choose a promotion" hidden></div>
+        <div class="response">
+          <p id="feedback" role="status" aria-atomic="true" tabindex="-1">White to move.</p>
+        </div>
+        <button id="reset" class="outline-button" type="button">Reset board</button>
+      </div>
+    </section>
+
+    <section id="cabinet" class="cabinet" aria-labelledby="cabinet-heading">
+      <div class="shelf-head"><h2 id="cabinet-heading">The cabinet</h2><p id="study-count"></p></div>
+      <ul id="study-list" class="study-list"></ul>
+    </section>
+  </main>
+
+  <footer class="container footer">
+    <a class="contribute" href="https://loopfunder.com/help-build/mate-cabinet">Add a piece with your own agent <span aria-hidden="true">↗</span></a>
+    <p><a href="./LICENSE-STUDIES">Study licence</a></p>
+  </footer>
+  <noscript><p class="container">Enable JavaScript to try moves and view the studies.</p></noscript>
+</body>
+</html>

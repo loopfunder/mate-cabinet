@@ -1,0 +1,258 @@
+import { shade, squareName, inCheck } from './engine.js';
+import { describeBoard, loadCatalog, movesFor, pieceNames, tryMove } from './catalog.js';
+
+const byId = (id) => document.getElementById(id);
+const board = byId('board');
+const promotion = byId('promotion');
+const feedback = byId('feedback');
+const shelf = byId('study-list');
+const loadStatus = byId('load-status');
+const figures = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟︎' };
+const isWhite = (p) => p !== '.' && p === p.toUpperCase();
+
+let entries = [], current, selected = null, last = null, cursor = 0;
+let squares = [];
+const links = new Map();
+
+function element(tag, className, text) {
+  const el = document.createElement(tag);
+  if (className) el.className = className;
+  if (text) el.textContent = text;
+  return el;
+}
+
+function glyph(piece) {
+  if (piece === '.') return null;
+  const el = element('span', isWhite(piece) ? 'piece white' : 'piece black', figures[piece.toLowerCase()]);
+  el.setAttribute('aria-hidden', 'true');
+  return el;
+}
+
+function thumbnail(pos) {
+  const grid = element('span', 'thumbnail');
+  grid.setAttribute('aria-hidden', 'true');
+  for (let r = 7; r >= 0; r--) {
+    for (let f = 0; f < 8; f++) {
+      const sq = r * 8 + f;
+      const cell = element('span', shade(sq) ? 'light' : 'dark');
+      const piece = glyph(pos.board[sq]);
+      if (piece) cell.append(piece);
+      grid.append(cell);
+    }
+  }
+  return grid;
+}
+
+function paintShelf() {
+  for (const entry of entries) {
+    const li = element('li');
+    const a = element('a', 'study-link');
+    a.href = `#${entry.id}`;
+    links.set(entry.id, a);
+    const details = element('span', 'card-details');
+    details.append(
+      element('span', 'card-meta', `Mate in ${entry.mate_in} · ${entry.pieces} pieces`),
+      element('strong', 'card-title', entry.title),
+      element('span', 'card-author', entry.author),
+    );
+    const arrow = element('span', 'card-arrow', '↗');
+    arrow.setAttribute('aria-hidden', 'true');
+    a.append(thumbnail(entry.pos), details, arrow);
+    li.append(a);
+    shelf.append(li);
+    a.addEventListener('click', (event) => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      if (location.hash !== a.hash) history.pushState(null, '', a.hash);
+      showStudy(entry);
+      byId('study-heading').focus();
+      byId('study').scrollIntoView({ block: 'start' });
+    });
+  }
+  byId('study-count').textContent = `${entries.length} ${entries.length === 1 ? 'study' : 'studies'}`;
+}
+
+function setCursor(square, focus = false) {
+  squares[cursor]?.setAttribute('tabindex', '-1');
+  cursor = square;
+  squares[cursor]?.setAttribute('tabindex', '0');
+  if (focus) squares[cursor]?.focus();
+}
+
+function redrawSelection() {
+  const targets = new Set(selected === null ? [] : movesFor(current, selected).map((m) => m.to));
+  for (const [sq, button] of squares.entries()) {
+    const text = button.dataset.description;
+    button.classList.toggle('selected', sq === selected);
+    button.classList.toggle('target', targets.has(sq));
+    button.classList.toggle('played', last !== null && (last.from === sq || last.to === sq));
+    button.setAttribute('aria-label', targets.has(sq) ? `${text}, legal destination` : text);
+    button.setAttribute('aria-pressed', sq === selected ? 'true' : 'false');
+  }
+}
+
+function say(text, tone = '') {
+  feedback.textContent = text;
+  feedback.dataset.tone = tone;
+}
+
+function clearPromotion() {
+  promotion.hidden = true;
+  promotion.replaceChildren();
+}
+
+function submitMove(move, pointerClick) {
+  clearPromotion();
+  const result = tryMove(current, move);
+  selected = null;
+  last = move;
+  redrawSelection();
+  const action = `${squareName(move.from)} to ${squareName(move.to)}${move.promotion ? `, promotes to ${pieceNames[move.promotion]}` : ''}`;
+  say(result.correct
+    ? `${action} is the key. White can force mate in ${current.mate_in}.`
+    : `${action} is legal. Try a different move to force mate in ${current.mate_in}.`,
+  result.correct ? 'success' : 'retry');
+  const focusFeedback = pointerClick && window.matchMedia('(max-width: 740px)').matches;
+  setCursor(move.to, !focusFeedback);
+  if (focusFeedback) feedback.focus();
+}
+
+function selectSquare(sq, pointerClick) {
+  setCursor(sq);
+  clearPromotion();
+  if (selected === sq) {
+    selected = null;
+    say('Selection cleared. White to move.');
+  } else if (isWhite(current.pos.board[sq])) {
+    last = null;
+    selected = sq;
+    const moves = movesFor(current, sq);
+    say(moves.length ? `${squareName(sq)} selected. Choose a destination.` : `No legal move from ${squareName(sq)}. Choose another White piece.`);
+  } else if (selected !== null) {
+    const moves = movesFor(current, selected, sq);
+    if (moves.length === 1) {
+      submitMove(moves[0], pointerClick);
+      return;
+    }
+    if (moves.length > 1) {
+      for (const move of moves) {
+        const button = element('button', 'outline-button', pieceNames[move.promotion]);
+        button.type = 'button';
+        button.addEventListener('click', (event) => submitMove(move, event.detail > 0));
+        promotion.append(button);
+      }
+      promotion.hidden = false;
+      promotion.querySelector('button').focus();
+      say('Choose a promotion piece.');
+    } else {
+      say(`${squareName(sq)} is an illegal destination. Choose a marked square.`, 'retry');
+    }
+  } else {
+    say('Select a White piece first.');
+  }
+  redrawSelection();
+}
+
+function paintBoard(pos) {
+  board.replaceChildren();
+  squares = [];
+  for (let r = 7; r >= 0; r--) {
+    const row = element('div', 'board-row');
+    row.setAttribute('role', 'row');
+    for (let f = 0; f < 8; f++) {
+      const sq = r * 8 + f;
+      const p = pos.board[sq];
+      const cell = element('div', 'cell');
+      cell.setAttribute('role', 'gridcell');
+      const button = element('button', `square ${shade(sq) ? 'light' : 'dark'}`);
+      button.type = 'button';
+      button.dataset.square = String(sq);
+      button.dataset.description = `${squareName(sq)}, ${p === '.' ? 'empty' : `${isWhite(p) ? 'White' : 'Black'} ${pieceNames[p.toLowerCase()]}`}`;
+      button.tabIndex = -1;
+      const piece = glyph(p);
+      if (piece) button.append(piece);
+      if (f === 0) button.append(element('span', 'axis rank', String(r + 1)));
+      if (r === 0) button.append(element('span', 'axis file', squareName(sq)[0]));
+      cell.append(button);
+      row.append(cell);
+      squares[sq] = button;
+    }
+    board.append(row);
+  }
+}
+
+function reset() {
+  clearPromotion();
+  selected = null;
+  last = null;
+  redrawSelection();
+  setCursor(current.moves[0].from);
+  say(inCheck(current.pos) ? 'White to move and in check.' : 'White to move.');
+}
+
+function showStudy(entry) {
+  if (current?.id === entry.id) return;
+  links.get(current?.id)?.removeAttribute('aria-current');
+  current = entry;
+  links.get(entry.id)?.setAttribute('aria-current', 'true');
+  byId('study-heading').textContent = entry.title;
+  byId('stipulation').textContent = `White to move · Mate in ${entry.mate_in}`;
+  byId('author').textContent = `By ${entry.author}`;
+  byId('pieces').textContent = `${entry.pieces} pieces`;
+  byId('board-description').textContent = describeBoard(entry.pos);
+  paintBoard(entry.pos);
+  reset();
+  byId('study').hidden = false;
+}
+
+function followHash() {
+  const id = location.hash.slice(1);
+  const entry = entries.find((candidate) => candidate.id === id);
+  if (entry) showStudy(entry);
+  else if (!current || id === '') showStudy(entries[0]);
+}
+
+board.addEventListener('click', (event) => {
+  const button = event.target.closest('[data-square]');
+  if (button) selectSquare(Number(button.dataset.square), event.detail > 0);
+});
+board.addEventListener('focusin', (event) => {
+  const value = event.target.dataset.square;
+  if (value !== undefined) setCursor(Number(value));
+});
+board.addEventListener('keydown', (event) => {
+  let next = cursor;
+  if (event.key === 'ArrowLeft' && (cursor & 7) > 0) next--;
+  else if (event.key === 'ArrowRight' && (cursor & 7) < 7) next++;
+  else if (event.key === 'ArrowUp' && cursor < 56) next += 8;
+  else if (event.key === 'ArrowDown' && cursor >= 8) next -= 8;
+  else if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return;
+  event.preventDefault();
+  setCursor(next, true);
+});
+byId('study').addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape' || selected === null) return;
+  event.preventDefault();
+  const focus = selected;
+  reset();
+  setCursor(focus, true);
+});
+byId('reset').addEventListener('click', () => {
+  reset();
+  setCursor(cursor, true);
+});
+
+try {
+  const catalog = await loadCatalog();
+  entries = catalog.entries;
+  paintShelf();
+  if (entries.length) {
+    followHash();
+    window.addEventListener('hashchange', followHash);
+    window.addEventListener('popstate', followHash);
+  }
+  loadStatus.textContent = catalog.preview ? 'Showing the three opening studies.' : entries.length ? '' : 'The cabinet is empty.';
+  loadStatus.hidden = !loadStatus.textContent;
+} catch {
+  loadStatus.textContent = 'The cabinet could not be loaded. Refresh the page to try again.';
+}

@@ -1,0 +1,11 @@
+{
+  "slug": "mate-cabinet",
+  "title": "Mate Cabinet",
+  "summary": "Explore original chess studies. Find the one move that forces mate.",
+  "item_one": "study slot",
+  "item_many": "study slots",
+  "built_one": "study",
+  "built_many": "studies",
+  "whole_name": "cabinet",
+  "site_label": "Open the cabinet"
+}

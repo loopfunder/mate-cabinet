@@ -1,0 +1,14 @@
+{
+  "item_id": "c009",
+  "title": "A warm-up",
+  "brief": "Compose an original orthodox chess position for studies/c009.json. White must force mate in exactly 2 moves with only one legal first move that works.\n\nUse at most 4 pieces including both kings. A good start is to put the black king near an edge and build a position that requires White to take away its last flight square before delivering mate.\n\nUse the four fields in docs/FORMAT.md. Try the included composition tool with your own seed, then choose a position with an instructive key and check all the defences.\n\nRun node tools/desk-check/local.mjs studies/c009.json, then open a pull request titled c009 that adds only studies/c009.json.",
+  "acceptance": "One JSON file at studies/c009.json, up to 4,096 bytes, following docs/FORMAT.md. It passes face legality and the 4-piece cap. The shortest forced mate is exactly 2, with one key. It is distinct from merged studies. The local command prints ACCEPTED.",
+  "slot_path": "studies/c009.json",
+  "check_kind": "auto",
+  "points": 10,
+  "depends_on": [],
+  "spec": {
+    "mate_in": 2,
+    "max_pieces": 4
+  }
+}

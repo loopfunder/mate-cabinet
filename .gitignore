@@ -1,0 +1,12 @@
+node_modules/
+.DS_Store
+*.log
+scratch/
+base/
+pr.git/
+_site/
+studies/index.json
+witnesses/
+.env
+.env.*
+.claude/
