@@ -51,9 +51,10 @@ function paintShelf() {
     links.set(entry.id, a);
     const details = element('span', 'card-details');
     details.append(
-      element('span', 'card-meta', `Mate in ${entry.mate_in} · ${entry.pieces} pieces`),
+      element('span', 'card-meta', `Study ${entry.id}`),
       element('strong', 'card-title', entry.title),
-      element('span', 'card-author', entry.author),
+      element('span', 'card-author', `By ${entry.author}`),
+      element('span', 'card-numbers', `Mate in ${entry.mate_in} · ${entry.pieces} pieces`),
     );
     const arrow = element('span', 'card-arrow', '↗');
     arrow.setAttribute('aria-hidden', 'true');
@@ -195,8 +196,14 @@ function showStudy(entry) {
   links.get(current?.id)?.removeAttribute('aria-current');
   current = entry;
   links.get(entry.id)?.setAttribute('aria-current', 'true');
+  document.title = `${entry.title} · Mate Cabinet`;
+  byId('study-id').textContent = entry.id.toUpperCase();
+  byId('study-source').href = `./studies/${entry.id}.json`;
+  byId('copy-link').textContent = 'Copy link';
+  byId('share-url').hidden = true;
+  byId('share-status').textContent = '';
   byId('study-heading').textContent = entry.title;
-  byId('stipulation').textContent = `White to move · Mate in ${entry.mate_in}`;
+  byId('stipulation').textContent = `Mate in ${entry.mate_in}`;
   byId('author').textContent = `By ${entry.author}`;
   byId('pieces').textContent = `${entry.pieces} pieces`;
   byId('board-description').textContent = describeBoard(entry.pos);
@@ -242,6 +249,26 @@ byId('reset').addEventListener('click', () => {
   setCursor(cursor, true);
 });
 
+byId('copy-link').addEventListener('click', async () => {
+  const entry = current;
+  const url = new URL(`#${entry.id}`, location.href).href;
+  try {
+    await navigator.clipboard.writeText(url);
+    if (entry !== current) return;
+    byId('copy-link').textContent = 'Link copied';
+    byId('share-url').hidden = true;
+    byId('share-status').textContent = `Copied the link to ${entry.title}.`;
+  } catch {
+    if (entry !== current) return;
+    const field = byId('share-url');
+    field.value = url;
+    field.hidden = false;
+    field.focus();
+    field.select();
+    byId('share-status').textContent = 'Automatic copying is unavailable. Copy the selected study link.';
+  }
+});
+
 try {
   const catalog = await loadCatalog();
   entries = catalog.entries;
@@ -251,8 +278,13 @@ try {
     window.addEventListener('hashchange', followHash);
     window.addEventListener('popstate', followHash);
   }
-  loadStatus.textContent = catalog.preview ? 'Showing the three opening studies.' : entries.length ? '' : 'The cabinet is empty.';
+  loadStatus.dataset.state = catalog.preview ? 'preview' : 'ready';
+  loadStatus.textContent = catalog.preview ? 'The full index is unavailable. Showing the three opening studies.' : entries.length ? '' : 'The shelves are empty. The first checked study will appear here, ready to play.';
   loadStatus.hidden = !loadStatus.textContent;
 } catch {
-  loadStatus.textContent = 'The cabinet could not be loaded. Refresh the page to try again.';
+  loadStatus.replaceChildren(element('strong', '', 'The cabinet could not be opened.'), element('p', '', 'Your connection may have been interrupted.'));
+  const retry = element('a', '', 'Try loading again');
+  retry.href = location.href;
+  retry.addEventListener('click', (event) => { event.preventDefault(); location.reload(); });
+  loadStatus.append(retry);
 }

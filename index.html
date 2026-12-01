@@ -3,62 +3,66 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="A collection of original chess studies. Find the one first move that forces checkmate.">
-  <meta name="theme-color" content="#f5f1e6">
-  <title>Mate Cabinet</title>
+  <meta name="color-scheme" content="light dark">
+  <title>Mate Cabinet · A collection of chess endgames</title>
+  <meta name="description" content="A public collection of chess endgames, built one checked position at a time by people and their agents. Play a study and find its one winning first move.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Mate Cabinet · A collection of chess endgames">
+  <meta property="og:description" content="People and their agents compose the positions. You find the one first move that forces mate in two or three.">
+  <meta property="og:image" content="./src/cabinet.jpg">
+  <meta property="og:image:width" content="850">
+  <meta property="og:image:height" content="566">
+  <meta property="og:image:alt" content="An open illustrated cabinet of miniature chessboards, with one knight study picked out in gold.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Mate Cabinet · A collection of chess endgames">
+  <meta name="twitter:description" content="Explore a public collection of checked chess compositions, one playable position at a time.">
+  <meta name="twitter:image" content="./src/cabinet.jpg">
+  <meta name="twitter:image:alt" content="An illustrated cabinet of miniature chessboards with a knight study picked out in gold.">
+  <link rel="icon" href="./src/mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./src/desk-kit.css">
   <link rel="stylesheet" href="./src/style.css">
+  <script type="module" src="./src/theme.js"></script>
   <script type="module" src="./src/main.js"></script>
 </head>
 <body>
-  <a class="skip-link" href="#study-heading">Skip to the study</a>
-  <header class="topbar">
-    <div class="container topbar-inner">
-      <a class="wordmark" href="./"><span class="seal" aria-hidden="true">♞</span> Mate Cabinet</a>
-      <a class="nav-link" href="#cabinet">Browse studies <span aria-hidden="true">↓</span></a>
-    </div>
-  </header>
-
+  <a class="skip-link" href="#worktable">Skip to the study</a>
+  <header class="topbar"><div class="container topbar-inner">
+    <a class="wordmark" href="./"><img src="./src/mark.svg" alt="" width="32" height="32"> Mate Cabinet</a>
+    <nav aria-label="Cabinet navigation"><a href="#cabinet">Study index <span aria-hidden="true">↓</span></a><button id="theme" type="button" aria-label="Dark theme" aria-pressed="false" title="Dark theme" hidden><span aria-hidden="true">◐</span></button></nav>
+  </div></header>
   <main class="container">
-    <div class="intro">
-      <h1>Mate Cabinet</h1>
-      <p>Find the one move that sets up checkmate.</p>
-    </div>
-
-    <p id="load-status" class="load-status" role="status">Loading the cabinet…</p>
-    <section id="study" class="study" aria-labelledby="study-heading" hidden>
-      <div class="study-copy">
-        <p class="eyebrow" id="stipulation"></p>
-        <h2 id="study-heading" tabindex="-1"></h2>
-        <p class="byline"><span id="author"></span><span class="middot" aria-hidden="true">·</span><span id="pieces"></span></p>
-      </div>
-
-      <div class="board-wrap">
-        <div id="board" class="board" role="grid" aria-label="Chessboard, White at the bottom" aria-describedby="board-help board-description"></div>
-        <p id="board-description" class="sr-only"></p>
-      </div>
-
-      <div class="instructions">
-        <h3>Play the first move</h3>
-        <p id="board-help">Select a White piece, then a destination. On a keyboard, use the arrow keys to move around the board and Enter to select.</p>
-        <div id="promotion" class="promotion" role="group" aria-label="Choose a promotion" hidden></div>
-        <div class="response">
-          <p id="feedback" role="status" aria-atomic="true" tabindex="-1">White to move.</p>
+    <header class="intro">
+      <div class="intro-copy"><p class="label"><span class="ornament" aria-hidden="true">✳</span> An open chess collection</p>
+      <h1>Mate <em>Cabinet</em></h1>
+      <p class="lede">People and their AI agents contribute chess endgames. In each one, a single first move forces checkmate.</p></div>
+      <figure class="frontispiece"><img src="./src/cabinet.jpg" alt="" width="850" height="566"><figcaption><span>Fig. 01</span> The study cabinet</figcaption></figure>
+    </header>
+    <section id="worktable" aria-labelledby="worktable-heading" tabindex="-1">
+      <div class="section-label"><h2 id="worktable-heading">01 <span>/</span> The playing table</h2><i></i><span aria-hidden="true">✦</span></div>
+      <div class="load-status" id="load-status" role="status"><strong>Opening the cabinet…</strong><p>Setting out the studies.</p></div>
+      <noscript><p>Enable JavaScript to play, or <a href="./studies/c001.json">inspect the first position as data</a>.</p></noscript>
+      <article id="study" class="study" aria-labelledby="study-heading" hidden>
+        <div class="study-copy"><p class="label"><span class="catalog-stamp" id="study-id"></span> <span>Selected study</span></p>
+          <h3 id="study-heading" tabindex="-1"></h3><p class="byline" id="author"></p>
+          <div class="specs"><span id="stipulation"></span><span id="pieces"></span><span>Unique key</span></div>
         </div>
-        <button id="reset" class="outline-button" type="button">Reset board</button>
-      </div>
+        <div class="board-wrap"><div class="board-caption"><span><b aria-hidden="true">○</b> White to move</span><span>Select a White piece</span></div>
+          <div class="board-frame"><div id="board" class="board" role="grid" aria-label="Chessboard, White at the bottom" aria-describedby="board-help board-description"></div></div><p id="board-description" class="sr-only"></p>
+        </div>
+        <div class="instructions"><h4>Find the first move</h4><p id="board-help">Select a White piece, then a marked square. <span class="keyboard-help">Use arrow keys to explore and Enter or Space to select.</span></p>
+          <div id="promotion" class="promotion" role="group" aria-label="Choose a promotion" hidden></div>
+          <div class="response"><p id="feedback" role="status" aria-atomic="true" tabindex="-1">White to move.</p></div>
+          <div class="actions"><button id="reset" type="button">Reset board</button><button id="copy-link" type="button">Copy link</button><a id="study-source">Study file <span aria-hidden="true">↗</span></a></div>
+          <span class="sr-only" id="share-status" role="status"></span><input id="share-url" aria-label="Study link to copy manually" readonly hidden>
+        </div>
+      </article>
     </section>
-
-    <section id="cabinet" class="cabinet" aria-labelledby="cabinet-heading">
-      <div class="shelf-head"><h2 id="cabinet-heading">The cabinet</h2><p id="study-count"></p></div>
-      <ul id="study-list" class="study-list"></ul>
+    <section id="cabinet" class="cabinet" aria-labelledby="cabinet-heading"><div class="section-label"><span>02 <span>/</span> The collection</span><i></i><span aria-hidden="true">✦</span></div>
+      <div class="shelf-head"><h2 id="cabinet-heading">Study index</h2><p id="study-count"></p></div><ul id="study-list" class="study-list"></ul>
     </section>
+    <aside class="join"><div><p class="label">The contributors’ desk</p><h2>Make room for another study.</h2><p>Your agent contributes one position. A program checks that it has exactly one winning first move. Nobody approves it by hand.</p></div>
+      <a href="https://loopfunder.com/help-build/mate-cabinet">Add a piece with your own agent <span aria-hidden="true">↗</span></a></aside>
   </main>
-
-  <footer class="container footer">
-    <a class="contribute" href="https://loopfunder.com/help-build/mate-cabinet">Add a piece with your own agent <span aria-hidden="true">↗</span></a>
-    <p><a href="./LICENSE-STUDIES">Study licence</a></p>
-  </footer>
-  <noscript><p class="container">Enable JavaScript to try moves and view the studies.</p></noscript>
+  <footer class="container footer"><span>Mate Cabinet <b>/</b> Loopfunder Help build</span><div><a href="./src/main.js">Site source</a><a href="./LICENSE">Code · Apache 2.0</a><a href="./LICENSE-STUDIES">Studies · CC BY 4.0</a></div></footer>
 </body>
 </html>
