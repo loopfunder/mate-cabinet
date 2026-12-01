@@ -2,14 +2,15 @@
 
 A Mate Cabinet contribution adds one file, `studies/c###.json`, at the
 exact `slot_path` of your desk item. Open slots range from `c004` through
-`c033`. Slots `c001` through `c003` contain the opening studies. The starting
+`c033`. Slots `c001` through `c003` contain the opening studies. The current teaching studies occupy reserved slots `c034` through `c036`. Read the [quality guide](QUALITY.md) before composing.
+
+The starting
 position is an orthodox chess diagram with White to move and mate in two or
 three moves.
 
 ## Complete example
 
-This is the opening study in `studies/c001.json`. Compose a different board
-for your own slot.
+The founding study in `studies/c001.json` illustrates the four-field file format. The current starter reference is [The Second Rank](../studies/c034.json).
 
 ```json
 {
@@ -30,13 +31,13 @@ of containment, numbers longer than 64 characters, and non-finite numbers.
 
 | Field | Rule |
 | --- | --- |
-| `id` | String from `c001` to `c033`, exactly matching the slot basename. |
+| `id` | String from `c001` to `c036`, exactly matching the slot basename. |
 | `title` | 1–60 Unicode code points with at least one letter or number. Letters, combining marks, numbers, normal spaces and the punctuation `& ! ' ’ ( ) , ? - – —` are allowed. Trim surrounding spaces. Use a title without links, markup or invisible controls. |
 | `mate_in` | JSON number with an exact decimal value of `2` or `3`, matching the base item's `spec.mate_in`. Equivalent spellings such as `2.0` and `30e-1` are allowed. |
 | `fen` | String of at most 128 characters, in the six-field FEN form below. |
 
 The base item's `spec.max_pieces` counts every man on the starting board,
-including both kings. The checker takes both limits from `desk/items/<id>.json`
+including both kings. The checker takes these limits and the variation and distance limits from `desk/items/<id>.json`
 on the base branch. Solutions, claimed metrics, commands and references have
 no field in the file.
 
@@ -94,7 +95,7 @@ initial chess position requires a game history.
   en passant and promotion. Tournament draw claims based on prior play and
   move clocks are outside the diagram. A line within five plies cannot reach
   three occurrences from a fresh history.
-- The proof has a total limit of 1,000,000 units across both depths. It charges
+- The proof has a total limit of 1,000,000 units across both depths and the winning key’s continuation analysis. It charges
   one per searched position and one per candidate move tested for king
   safety. Exhaustion rejects with `too large to verify`. Simplify the board
   or choose a position with fewer legal moves.
@@ -104,8 +105,7 @@ initial chess position requires a game history.
   reflecting across the centre files is also a copy (`a` ↔ `h`,
   `b` ↔ `g`, with ranks and colours retained, including the reflection of
   any legal en passant target). If any castling right is declared, only
-  identical placement and move rights count as a copy. Other transformations
-  are outside this comparison.
+  identical placement and move rights count as a copy. The additional quality distance aligns occupied squares under rotations, reflections and translations. It also catches diagrams with one man displaced. See [how distance is scored](QUALITY.md#diagram-distance).
 
 Movement follows the [FIDE Laws of Chess](https://handbook.fide.com/chapter/E012023).
 For the composition convention on move clocks, see the [WFCC Codex, Article 17](https://www.wfcc.ch/rules/codex/).
@@ -134,11 +134,8 @@ seed. Look through the key and its defences, adjust the composition if useful,
 then choose a title before submitting.
 
 ```sh
-node tools/desk-check/compose.mjs c004 --seed 29437 --pieces 4 > studies/c004.json
-node tools/desk-check/local.mjs studies/c004.json
+node tools/desk-check/compose.mjs c004 --seed 9123 --pieces 4
 ```
 
-If the first command exits nonzero, remove the empty output before trying a
-different seed. Run the tool with no output redirection to inspect a candidate
-first. The published collection is licensed for reuse with attribution.
+Inspect the printed position first. If the search exhausts its attempts, change the search seed. Save your finished diagram at your claimed slot’s path, then run the local check. The published collection is licensed for reuse with attribution.
 Submit only a study you have the rights to publish.

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // CI calls this from the trusted base checkout with fixed base paths.
+import { createHash } from 'node:crypto';
 import { readFileSync, statSync } from 'node:fs';
 import { join, dirname, basename, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -10,26 +11,34 @@ import { attackers, inCheck, parseFen, canonicalKey, proveMate, shade, legalMove
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 export const MAX_BYTES = 4096;
-export const STUDY_ID = /^c(?:00[1-9]|0[12][0-9]|03[0-3])(?![\s\S])/;
-export const STUDY_FILE = /^c(?:00[1-9]|0[12][0-9]|03[0-3])\.json(?![\s\S])/;
+export const STUDY_ID = /^c(?:00[1-9]|0[12][0-9]|03[0-6])(?![\s\S])/;
+export const STUDY_FILE = /^c(?:00[1-9]|0[12][0-9]|03[0-6])\.json(?![\s\S])/;
 const TITLE_DISALLOWED = /[^\p{L}\p{M}\p{N} &!'’(),?\-–—]/u;
 const INVISIBLE = /\p{Default_Ignorable_Code_Point}/u;
 const stage = 'study';
 
 export function validateSpec(spec) {
   if (!spec || typeof spec !== 'object' || Array.isArray(spec)) return 'missing or invalid item spec';
-  if (Object.keys(spec).length !== 2 || !Object.hasOwn(spec, 'mate_in') || !Object.hasOwn(spec, 'max_pieces')) {
-    return 'item spec must have exact keys mate_in and max_pieces';
+  if (Object.keys(spec).some(k => !['mate_in', 'max_pieces', 'quality'].includes(k)) || !Object.hasOwn(spec, 'mate_in') || !Object.hasOwn(spec, 'max_pieces')) {
+    return 'item spec must have exact keys mate_in, max_pieces and current quality limits';
   }
   if (spec.mate_in !== 2 && spec.mate_in !== 3) return 'item spec mate_in must be 2 or 3';
   if (!Number.isInteger(spec.max_pieces) || spec.max_pieces < 3 || spec.max_pieces > 32) {
     return 'item spec max_pieces must be an integer from 3 to 32';
   }
+  if (Object.hasOwn(spec, 'quality')) {
+    const limits = { min_pieces: [3, 32], min_replies: [1, 218], min_answers: [1, 2], min_distance: [1, 32] };
+    if (!spec.quality || Object.keys(spec.quality).length !== 4) return 'invalid quality limits';
+    for (const [key, [min, max]] of Object.entries(limits)) {
+      const value = spec.quality[key];
+      if (!Number.isInteger(value) || value < min || value > max) return 'invalid item quality limit ' + key;
+    }
+  }
   return null;
 }
 
 export function loadSpec(dir, id) {
-  if (typeof id !== 'string' || !STUDY_ID.test(id)) throw new Error('item id must be c001 to c033');
+  if (typeof id !== 'string' || !STUDY_ID.test(id)) throw new Error('item id must be c001 to c036');
   const name = `desk/items/${id}.json`;
   let raw;
   try { raw = readFileSync(join(dir, `${id}.json`), 'utf8'); }
@@ -41,6 +50,7 @@ export function loadSpec(dir, id) {
   if (item.slot_path !== `studies/${id}.json`) throw new Error(`${name} has the wrong slot_path`);
   const error = validateSpec(item.spec);
   if (error) throw new Error(`${name}: ${error}`);
+  if (!item.spec.quality) throw new Error(name + ' is missing its quality limits');
   return item.spec;
 }
 
@@ -217,7 +227,7 @@ export function parseStudyData(text, { expectedId } = {}) {
     if (Object.keys(study).some((key) => !['id', 'title', 'mate_in', 'fen'].includes(key))) {
       throw new Error('use only id, title, mate_in, and fen; add no other fields');
     }
-    if (typeof study.id !== 'string' || !STUDY_ID.test(study.id)) throw new Error('id must be c001 to c033');
+    if (typeof study.id !== 'string' || !STUDY_ID.test(study.id)) throw new Error('id must be c001 to c036');
     if (expectedId !== undefined && study.id !== expectedId) throw new Error(`id must match the slot ${expectedId}`);
     const { title } = study;
     if (typeof title !== 'string' || title !== title.trim() || [...title].length > 60 ||
@@ -233,6 +243,49 @@ export function parseStudyData(text, { expectedId } = {}) {
   }
 }
 
+// Vote for translation offsets between matching men. For one orientation and
+// one offset, each matching square contributes exactly one vote.
+export function boardDistance(first, second) {
+  const men = board => board.flatMap((p, i) => p === '.' ? [] : [{ p, x: i % 8, y: i >> 3 }]);
+  const left = men(first);
+  const right = men(second);
+  let overlap = 0;
+  for (const transpose of [false, true]) for (const flipX of [-1, 1]) for (const flipY of [-1, 1]) {
+    const offsets = new Map();
+    for (const a of left) for (const b of right) {
+      if (a.p !== b.p) continue;
+      const dx = a.x - flipX * (transpose ? b.y : b.x);
+      const dy = a.y - flipY * (transpose ? b.x : b.y);
+      const offset = dx + 32 * dy;
+      const n = (offsets.get(offset) ?? 0) + 1;
+      offsets.set(offset, n);
+      overlap = Math.max(overlap, n);
+    }
+  }
+  return Math.max(left.length, right.length) - overlap;
+}
+
+export function loadLegacy(specsDir) {
+  return JSON.parse(readFileSync(join(specsDir, '..', 'legacy.json'), 'utf8'));
+}
+
+// Only the publishing caller supplies this base record. A fresh addition
+// always reads the full limits, even if a former slot has been reopened.
+export function historicalSpec(id, text, spec, legacy) {
+  const digest = createHash('sha256').update(text).digest('hex');
+  return legacy[id]?.sha256 === digest ? legacy[id].spec : spec;
+}
+
+function variationCount(variations) {
+  const sets = variations.map(line => new Set(line.answers));
+  for (let i = 0; i < sets.length; i++) {
+    for (let j = 0; j < i; j++) {
+      if (sets[i].isDisjointFrom(sets[j])) return 2;
+    }
+  }
+  return 1;
+}
+
 export function checkStudy(text, { expectedId, spec, existing = [], maxWork } = {}) {
   const reject = (reason) => ({ ok: false, errors: [reason], stats: null });
   const specError = validateSpec(spec);
@@ -245,16 +298,40 @@ export function checkStudy(text, { expectedId, spec, existing = [], maxWork } = 
   const copy = existing.find((entry) => entry.key === key);
   if (copy) return reject(`this is a copy of studies/${safeText(copy.name, 30)} (possibly mirrored); compose a different position`);
 
-  const proof = proveMate(position, study.mate_in, { maxWork });
+  const proof = proveMate(position, study.mate_in, { maxWork, analyse: Boolean(spec.quality) });
   switch (proof.reason) {
     case 'budget': return reject('too large to verify: use a simpler board with fewer legal replies');
     case 'shorter': return reject(`a shorter mate exists with ${proof.keys[0]}; add a defence or change the position`);
     case 'multiple': return reject(`multiple keys force mate: ${proof.keys.join(' and ')}; change the board so only one works`);
     case 'none': return reject(`White does not force mate in ${study.mate_in}; find a key that works against every defence`);
-    case 'unique': return {
-      ok: true, errors: [], positionKey: key,
-      stats: { mate_in: study.mate_in, pieces, key: proof.keys[0], work: proof.work },
-    };
+    case 'unique': {
+      let measures = {};
+      if (spec.quality) {
+        const replies = proof.variations.length;
+        const answers = variationCount(proof.variations);
+        const minimum = spec.quality;
+        const requirements = [
+          [pieces, minimum.min_pieces, 'men on the board'],
+          [replies, minimum.min_replies, 'legal replies to the key'],
+          [answers, minimum.min_answers, 'defences requiring different White answers'],
+        ];
+        for (const [value, limit, label] of requirements) {
+          if (value < limit) return reject(`${value} ${label}, this slot needs at least ${limit} (short by ${limit - value})`);
+        }
+        for (const peer of existing) {
+          const placement = peer.key.split(' ')[0];
+          const distance = boardDistance(position.board, parseFen(placement + ' w - - 0 1').board);
+          if (distance < minimum.min_distance) {
+            return reject(`board distance ${distance} from ${safeText(peer.name, 30)}, this slot needs at least ${minimum.min_distance} (short by ${minimum.min_distance - distance})`);
+          }
+        }
+        measures = { replies, answers, variations: proof.variations };
+      }
+      return {
+        ok: true, errors: [], positionKey: key,
+        stats: { mate_in: study.mate_in, pieces, key: proof.keys[0], work: proof.work, ...measures },
+      };
+    }
     default: throw new Error('unexpected mate verdict');
   }
 }
@@ -269,10 +346,10 @@ function readStudy(file) {
 }
 
 export function loadExistingKeys(dir, { skipName } = {}) {
-  // There are exactly 33 possible names, irrespective of directory contents.
+  // There are exactly 36 possible names, irrespective of directory contents.
   if (!statSync(dir).isDirectory()) throw new Error('existing studies path must be a directory');
   const entries = [];
-  for (let i = 1; i <= 33; i++) {
+  for (let i = 1; i <= 36; i++) {
     const name = `c${String(i).padStart(3, '0')}.json`;
     if (name === skipName) continue;
     try {

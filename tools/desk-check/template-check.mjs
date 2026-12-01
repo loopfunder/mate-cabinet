@@ -1,10 +1,12 @@
 // Local front end for the same parser, base item, duplicate check and proof as CI.
 import { join, basename } from 'node:path';
-import { checkStudy, loadSpec, loadExistingKeys, verdictFor } from './study.mjs';
+import { checkStudy, historicalSpec, loadLegacy, loadSpec, loadExistingKeys, verdictFor } from './study.mjs';
 
-export async function runTemplateCheck({ text, itemId, path, root }) {
+export async function runTemplateCheck({ text, itemId, path, root }, { publication = false } = {}) {
   try {
-    const spec = loadSpec(join(root, 'desk', 'items'), itemId);
+    const dir = join(root, 'desk', 'items');
+    const current = loadSpec(dir, itemId);
+    const spec = publication ? historicalSpec(itemId, text, current, loadLegacy(dir)) : current;
     const existing = loadExistingKeys(join(root, 'studies'), { skipName: basename(path) });
     return verdictFor(itemId, checkStudy(text, { expectedId: itemId, spec, existing }));
   } catch (error) {

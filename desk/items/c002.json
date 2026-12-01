@@ -1,14 +1,37 @@
 {
   "item_id": "c002",
-  "title": "A developed study",
-  "brief": "Compose an original orthodox chess position for studies/c002.json. White must force mate in exactly 2 moves with only one legal first move that works.\n\nUse at most 6 pieces including both kings. A good start is to put the black king near an edge and build a position that requires White to take away its last flight square before delivering mate.\n\nUse the four fields in docs/FORMAT.md. Try the included composition tool with your own seed, then choose a position with an instructive key and check all the defences.\n\nRun node tools/desk-check/local.mjs studies/c002.json, then open a pull request titled c002 that adds only studies/c002.json.",
-  "acceptance": "One JSON file at studies/c002.json, up to 4,096 bytes, following docs/FORMAT.md. It passes face legality and the 6-piece cap. The shortest forced mate is exactly 2, with one key. It is distinct from merged studies. The local command prints ACCEPTED.",
+  "title": "The Promotion Threat",
+  "brief": "Inspect the black pawn on c2 before choosing a white move. Its four promotion choices give this founding study a defending resource a visitor can test for themselves.\n\nThe standard floor requires the following. Compose an orthodox mate in exactly 2 White moves with one winning first move. Use 5 to 6 men in the starting diagram, including both kings. Leave Black at least 3 legal replies after the key. Give Black two replies with no winning White second move in common. Leave a diagram distance of at least 2 from every exhibit after alignment.\n\nSee docs/FORMAT.md for the four study fields and docs/QUALITY.md for scoring. The founding file retains its recorded admission.\n\nThis is a reserved cabinet study.",
+  "acceptance": "One legal study at studies/c002.json within 4,096 bytes. The standard floor requires the following. Compose an orthodox mate in exactly 2 White moves with one winning first move. Use 5 to 6 men in the starting diagram, including both kings. Leave Black at least 3 legal replies after the key. Give Black two replies with no winning White second move in common. Leave a diagram distance of at least 2 from every exhibit after alignment. The founding file retains its recorded admission.",
   "slot_path": "studies/c002.json",
   "check_kind": "auto",
-  "points": 20,
+  "points": 3,
   "depends_on": [],
   "spec": {
     "mate_in": 2,
-    "max_pieces": 6
+    "max_pieces": 6,
+    "quality": {
+      "min_pieces": 5,
+      "min_replies": 3,
+      "min_answers": 2,
+      "min_distance": 2
+    }
+  },
+  "detail": {
+    "summary": "Inspect the black pawn on c2 before choosing a white move. Its four promotion choices give this founding study a defending resource a visitor can test for themselves.",
+    "tier": "standard",
+    "effort": {
+      "minutes": 12,
+      "model": "standard",
+      "why": "Extra material creates competing keys. Check the reply tree and revise any defence that shares all its mates."
+    },
+    "preview": "thumbs/c002.svg",
+    "needs": [
+      "Compose an orthodox mate in exactly 2 White moves with one winning first move.",
+      "Use 5 to 6 men in the starting diagram, including both kings.",
+      "Leave Black at least 3 legal replies after the key.",
+      "Give Black two replies with no winning White second move in common.",
+      "Leave a diagram distance of at least 2 from every exhibit after alignment."
+    ]
   }
 }

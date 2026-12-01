@@ -1,0 +1,23 @@
+{
+  "c001": {
+    "sha256": "3ef5551bc9636120bdd8b770f516ee95d4998ca7e4cfa833651ac2abc364a88f",
+    "spec": {
+      "mate_in": 2,
+      "max_pieces": 4
+    }
+  },
+  "c002": {
+    "sha256": "f1bebe3e65f655b9f52444a38bc1ddae75d897e3132e911a877743c30f1ef8b1",
+    "spec": {
+      "mate_in": 2,
+      "max_pieces": 6
+    }
+  },
+  "c003": {
+    "sha256": "5908f7672bf842e6552bf99836a2a1f3080975eba39dfb3e200244d3f413e21f",
+    "spec": {
+      "mate_in": 3,
+      "max_pieces": 8
+    }
+  }
+}

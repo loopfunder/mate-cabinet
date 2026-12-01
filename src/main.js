@@ -1,5 +1,5 @@
 import { shade, squareName, inCheck } from './engine.js';
-import { describeBoard, loadCatalog, movesFor, pieceNames, tryMove } from './catalog.js';
+import { describeBoard, loadCatalog, movesFor, pieceNames, tryMove, studyNotes } from './catalog.js';
 
 const byId = (id) => document.getElementById(id);
 const board = byId('board');
@@ -28,19 +28,49 @@ function glyph(piece) {
   return el;
 }
 
-function thumbnail(pos) {
-  const grid = element('span', 'thumbnail');
-  grid.setAttribute('aria-hidden', 'true');
-  for (let r = 7; r >= 0; r--) {
-    for (let f = 0; f < 8; f++) {
-      const sq = r * 8 + f;
-      const cell = element('span', shade(sq) ? 'light' : 'dark');
-      const piece = glyph(pos.board[sq]);
-      if (piece) cell.append(piece);
-      grid.append(cell);
+function thumbnail(path, className = 'thumbnail') {
+  const img = element('img', className);
+  img.src = path;
+  img.alt = '';
+  img.loading = 'lazy';
+  img.width = 160;
+  img.height = 174;
+  return img;
+}
+
+function paintWorkshop(slots) {
+  if (!slots.length) return;
+  byId('workshop').hidden = false;
+  byId('slot-count').textContent = `${slots.length} open`;
+  for (const tier of ['starter', 'standard', 'showcase']) {
+    const section = element('details', 'slot-tier');
+    const cohort = slots.filter(slot => slot.detail.tier === tier);
+    if (!cohort.length) continue;
+    section.append(element('summary', '', `${tier[0].toUpperCase() + tier.slice(1)} · ${cohort.length} slots`));
+    section.open = tier === 'starter';
+    const cards = element('ul', 'slot-list');
+    for (const { id, title, detail } of cohort) {
+      const card = element('li', 'slot-card');
+      const header = element('div', 'slot-card-head');
+      const heading = element('div');
+      heading.append(element('p', 'card-meta', `${id.toUpperCase()} · ${tier}`), element('h3', '', title));
+      header.append(thumbnail(detail.preview, 'slot-plate'), heading);
+      card.append(header, element('p', 'slot-summary', detail.summary),
+        element('strong', 'effort', `${detail.effort.minutes} min · ${detail.effort.model} model`),
+        element('p', 'effort-why', detail.effort.why));
+      const spec = element('details', 'slot-needs');
+      spec.append(element('summary', '', 'Composition requirements'));
+      const needs = element('ul');
+      for (const line of detail.needs) needs.append(element('li', '', line));
+      spec.append(needs);
+      const add = element('a', 'slot-add', 'Add this piece with your own agent');
+      add.href = 'https://loopfunder.com/help-build/mate-cabinet';
+      card.append(spec, add);
+      cards.append(card);
     }
+    section.append(cards);
+    byId('slot-list').append(section);
   }
-  return grid;
 }
 
 function paintShelf() {
@@ -51,14 +81,14 @@ function paintShelf() {
     links.set(entry.id, a);
     const details = element('span', 'card-details');
     details.append(
-      element('span', 'card-meta', `Study ${entry.id}`),
+      element('span', 'card-meta', `${entry.id} · ${entry.tier ?? 'study'}`),
       element('strong', 'card-title', entry.title),
       element('span', 'card-author', `By ${entry.author}`),
       element('span', 'card-numbers', `Mate in ${entry.mate_in} · ${entry.pieces} pieces`),
     );
     const arrow = element('span', 'card-arrow', '↗');
     arrow.setAttribute('aria-hidden', 'true');
-    a.append(thumbnail(entry.pos), details, arrow);
+    a.append(thumbnail(`thumbs/${entry.id}.svg`), details, arrow);
     li.append(a);
     shelf.append(li);
     a.addEventListener('click', (event) => {
@@ -207,6 +237,21 @@ function showStudy(entry) {
   byId('author').textContent = `By ${entry.author}`;
   byId('pieces').textContent = `${entry.pieces} pieces`;
   byId('board-description').textContent = describeBoard(entry.pos);
+  const notes = studyNotes(entry);
+  byId('material-white').textContent = notes.white;
+  byId('material-black').textContent = notes.black;
+  byId('study-choices').textContent = `White has ${entry.moves.length} legal first moves. Only one forces mate in ${entry.mate_in}.`;
+  byId('analysis').open = false;
+  byId('key-note').textContent = notes.note;
+  byId('replies-label').textContent = `Black has ${notes.replies.length} legal ${notes.replies.length === 1 ? 'reply' : 'replies'} after the key.`;
+  const ledger = byId('reply-list');
+  ledger.replaceChildren();
+  for (const reply of notes.replies) {
+    const variation = entry.variations?.find(line => line.defence === reply);
+    const line = variation?.answers?.length ? `${reply} → ${variation.answers.join(' or ')}` : reply;
+    ledger.append(element('li', '', line));
+  }
+  byId('reply-guide').hidden = !entry.variations?.length;
   paintBoard(entry.pos);
   reset();
   byId('study').hidden = false;
@@ -216,7 +261,7 @@ function followHash() {
   const id = location.hash.slice(1);
   const entry = entries.find((candidate) => candidate.id === id);
   if (entry) showStudy(entry);
-  else if (!current || id === '') showStudy(entries[0]);
+  else if (!current || id === '') showStudy(entries.find(e => e.id === 'c036') ?? entries.find(e => e.tier === 'showcase') ?? entries[0]);
 }
 
 board.addEventListener('click', (event) => {
@@ -272,14 +317,16 @@ byId('copy-link').addEventListener('click', async () => {
 try {
   const catalog = await loadCatalog();
   entries = catalog.entries;
+  entries.sort((a, b) => Number(b.tier === 'showcase') - Number(a.tier === 'showcase'));
   paintShelf();
+  paintWorkshop(catalog.slots);
   if (entries.length) {
     followHash();
     window.addEventListener('hashchange', followHash);
     window.addEventListener('popstate', followHash);
   }
   loadStatus.dataset.state = catalog.preview ? 'preview' : 'ready';
-  loadStatus.textContent = catalog.preview ? 'The full index is unavailable. Showing the three opening studies.' : entries.length ? '' : 'The shelves are empty. The first checked study will appear here, ready to play.';
+  loadStatus.textContent = catalog.preview ? 'The full index is unavailable. Showing the available reference studies.' : entries.length ? '' : 'The shelves are empty. The first checked study will appear here, ready to play.';
   loadStatus.hidden = !loadStatus.textContent;
 } catch {
   loadStatus.replaceChildren(element('strong', '', 'The cabinet could not be opened.'), element('p', '', 'Your connection may have been interrupted.'));

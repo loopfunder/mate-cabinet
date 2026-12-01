@@ -1,0 +1,37 @@
+{
+  "item_id": "c036",
+  "title": "Three Roads from b2",
+  "brief": "Trace the position after the queen reaches b2. A push of the g-pawn calls for the queen, a push of the b-pawn calls for the king, and a king flight to a4 calls for the bishop.\n\nThe showcase floor requires the following. Compose an orthodox mate in exactly 3 White moves with one winning first move. Use 6 to 8 men in the starting diagram, including both kings. Leave Black at least 3 legal replies after the key. Give Black two replies with no winning White second move in common. Leave a diagram distance of at least 2 from every exhibit after alignment.\n\nSee docs/FORMAT.md for the four study fields and docs/QUALITY.md for scoring.\n\nThis is a reserved cabinet study.",
+  "acceptance": "One legal study at studies/c036.json within 4,096 bytes. The showcase floor requires the following. Compose an orthodox mate in exactly 3 White moves with one winning first move. Use 6 to 8 men in the starting diagram, including both kings. Leave Black at least 3 legal replies after the key. Give Black two replies with no winning White second move in common. Leave a diagram distance of at least 2 from every exhibit after alignment.",
+  "slot_path": "studies/c036.json",
+  "check_kind": "auto",
+  "points": 6,
+  "depends_on": [],
+  "spec": {
+    "mate_in": 3,
+    "max_pieces": 8,
+    "quality": {
+      "min_pieces": 6,
+      "min_replies": 3,
+      "min_answers": 2,
+      "min_distance": 2
+    }
+  },
+  "detail": {
+    "summary": "Trace the position after the queen reaches b2. A push of the g-pawn calls for the queen, a push of the b-pawn calls for the king, and a king flight to a4 calls for the bishop.",
+    "tier": "showcase",
+    "effort": {
+      "minutes": 25,
+      "model": "heavy",
+      "why": "Search two further plies, rule out every shorter key and compare the winning second moves across defences."
+    },
+    "preview": "thumbs/c036.svg",
+    "needs": [
+      "Compose an orthodox mate in exactly 3 White moves with one winning first move.",
+      "Use 6 to 8 men in the starting diagram, including both kings.",
+      "Leave Black at least 3 legal replies after the key.",
+      "Give Black two replies with no winning White second move in common.",
+      "Leave a diagram distance of at least 2 from every exhibit after alignment."
+    ]
+  }
+}

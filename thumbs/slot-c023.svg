@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="174" viewBox="0 0 160 174">
+<title>Composition sketch · C023</title>
+<desc>Suggested piece placement with White at the bottom. kg8, Kf6, ba2.</desc>
+<defs><pattern id="board" x="8" y="8" width="36" height="36" patternUnits="userSpaceOnUse"><rect width="36" height="36" fill="#f2ebd9"/><path d="M18 0h18v18H18zM0 18h18v18H0z" fill="#c1c5af"/></pattern></defs>
+<rect width="160" height="174" rx="3" fill="#273e32"/>
+<rect x="8" y="8" width="144" height="144" fill="url(#board)"/>
+<g stroke-width="1.1" stroke-linejoin="round" stroke-linecap="round" opacity="0.76"><g data-square="g8" data-piece="k" transform="translate(117 9)" fill="#20382e" stroke="#11261b"><path d="M8 1v4m-2-2h4M5 6q-5-3-3 2l3 4h6l3-4q2-5-3-2Q8 3 5 6Zm0 7h6l1 2H4Z"/></g><g data-square="f6" data-piece="K" transform="translate(99 45)" fill="#fffbed" stroke="#273b30"><path d="M8 1v4m-2-2h4M5 6q-5-3-3 2l3 4h6l3-4q2-5-3-2Q8 3 5 6Zm0 7h6l1 2H4Z"/></g><g data-square="a2" data-piece="b" transform="translate(9 117)" fill="#20382e" stroke="#11261b"><path d="M8 2Q2 7 5 10l1 2h4l1-2q3-3-3-8ZM5 13h6l2 2H3Z"/><path d="m9 5-2 3" fill="none"/></g></g>
+<g fill="#fff6dd" font-family="monospace" font-size="11"><text x="8" y="167">C023</text><text x="152" y="167" text-anchor="end">STANDARD</text></g>
+</svg>

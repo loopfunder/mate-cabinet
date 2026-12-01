@@ -1,11 +1,11 @@
-import { parseFen, legalMoves, moveName, squareName, proveMate } from './engine.js';
+import { parseFen, legalMoves, moveName, squareName, proveMate, play, inCheck } from './engine.js';
 
 export const pieceNames = { k: 'king', q: 'queen', r: 'rook', b: 'bishop', n: 'knight', p: 'pawn' };
-const idPattern = /^c(?:00[1-9]|0[12][0-9]|03[0-3])(?![\s\S])/;
+const idPattern = /^c(?:00[1-9]|0[12][0-9]|03[0-6])(?![\s\S])/;
 const authorPattern = /^(?:~?[a-z0-9][a-z0-9-]{0,38}|Cabinet editors)(?![\s\S])/;
 
 export function parseCatalog(data) {
-  if (data?.version !== 1 || !Array.isArray(data.studies) || data.studies.length > 33) {
+  if (data?.version !== 1 || !Array.isArray(data.studies) || data.studies.length > 36) {
     throw new Error('invalid cabinet index');
   }
   const seen = new Set();
@@ -33,16 +33,24 @@ async function loadJson(relativePath) {
 
 export async function loadCatalog() {
   try {
-    return { entries: parseCatalog(await loadJson('../studies/index.json')), preview: false };
+    const data = await loadJson('../studies/index.json');
+    const entries = parseCatalog(data);
+    const occupied = new Set(entries.map(entry => entry.id));
+    const slots = (data.slots ?? []).filter(slot => idPattern.test(slot.id) && !occupied.has(slot.id) &&
+      slot.detail?.preview === `thumbs/slot-${slot.id}.svg` && ['starter', 'standard', 'showcase'].includes(slot.detail.tier));
+    return { entries, slots, preview: false };
   } catch {
-    const seeds = await Promise.all(['c001', 'c002', 'c003'].map(async (id) => {
+    const ids = ['c001', 'c002', 'c003', 'c034', 'c035', 'c036'];
+    const settled = await Promise.allSettled(ids.map(async (id, i) => {
       const study = await loadJson(`../studies/${id}.json`);
       const pos = parseFen(study.fen);
       const proof = proveMate(pos, study.mate_in);
       if (proof.reason !== 'unique') throw new Error('seed needs a unique key');
-      return { ...study, author: 'Cabinet editors', pieces: pos.board.filter((p) => p !== '.').length, key: proof.keys[0] };
+      return { ...study, tier: i < 3 ? 'archive' : ['starter', 'standard', 'showcase'][i-3], author: 'Cabinet editors', pieces: pos.board.filter((p) => p !== '.').length, key: proof.keys[0] };
     }));
-    return { entries: parseCatalog({ version: 1, studies: seeds }), preview: true };
+    const seeds = settled.flatMap(result => result.status === 'fulfilled' ? [result.value] : []);
+    if (!seeds.length) throw new Error('No reference studies could be loaded');
+    return { entries: parseCatalog({ version: 1, studies: seeds }), slots: [], preview: true };
   }
 }
 
@@ -62,4 +70,21 @@ export function describeBoard(pos) {
     [1, 'White kingside'], [2, 'White queenside'], [4, 'Black kingside'], [8, 'Black queenside'],
   ].filter(([bit]) => bit & pos.rights).map(([, label]) => label);
   return `White to move. White: ${groups.White.join(', ')}. Black: ${groups.Black.join(', ')}. Castling rights: ${rights.join(', ') || 'none'}. En passant target: ${pos.ep < 0 ? 'none' : squareName(pos.ep)}.`;
+}
+
+export function studyNotes(entry) {
+  const key = entry.moves.find(move => moveName(move) === entry.key);
+  const after = play(entry.pos, key);
+  const replies = legalMoves(after).map(moveName);
+  const moving = pieceNames[entry.pos.board[key.from].toLowerCase()];
+  const kind = key.promotion ? `promotes a pawn to a ${pieceNames[key.promotion]}`
+    : key.castle ? 'castles' : `moves the ${moving}`;
+  const check = inCheck(after) ? 'gives check' : 'leaves Black out of check';
+  const note = `White ${kind} from ${squareName(key.from)} to ${squareName(key.to)}. The key ${check}.`;
+  const board = entry.pos.board;
+  const material = side => Object.entries(pieceNames).flatMap(([p, label]) => {
+    const n = board.filter(man => man === (side === 'w' ? p.toUpperCase() : p)).length;
+    return n ? [n === 1 ? label : `${n} ${label}s`] : [];
+  }).join(', ');
+  return {note, replies, white: material('w'), black: material('b')};
 }

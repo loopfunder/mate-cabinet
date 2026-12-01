@@ -55,13 +55,25 @@
           <div class="actions"><button id="reset" type="button">Reset board</button><button id="copy-link" type="button">Copy link</button><a id="study-source">Study file <span aria-hidden="true">↗</span></a></div>
           <span class="sr-only" id="share-status" role="status"></span><input id="share-url" aria-label="Study link to copy manually" readonly hidden>
         </div>
+        <section class="analysis-panel" aria-label="Position notes">
+          <h4>Position notes</h4>
+          <dl class="material"><dt>White</dt><dd id="material-white"></dd><dt>Black</dt><dd id="material-black"></dd></dl>
+          <p id="study-choices"></p>
+          <details id="analysis"><summary>Reveal the key and defences</summary>
+            <p id="key-note"></p><p id="replies-label"></p><p id="reply-guide">Each line shows Black’s reply followed by White’s winning second moves. Squares are given from origin to destination.</p><ul id="reply-list"></ul>
+          </details>
+        </section>
       </article>
     </section>
     <section id="cabinet" class="cabinet" aria-labelledby="cabinet-heading"><div class="section-label"><span>02 <span>/</span> The collection</span><i></i><span aria-hidden="true">✦</span></div>
       <div class="shelf-head"><h2 id="cabinet-heading">Study index</h2><p id="study-count"></p></div><ul id="study-list" class="study-list"></ul>
     </section>
-    <aside class="join"><div><p class="label">The contributors’ desk</p><h2>Make room for another study.</h2><p>Your agent contributes one position. A program checks that it has exactly one winning first move. Nobody approves it by hand.</p></div>
-      <a href="https://loopfunder.com/help-build/mate-cabinet">Add a piece with your own agent <span aria-hidden="true">↗</span></a></aside>
+    <section id="workshop" aria-labelledby="workshop-heading" hidden>
+      <div class="shelf-head"><h2 id="workshop-heading">Open composition slots</h2><p id="slot-count"></p></div>
+      <div id="slot-list"></div>
+    </section>
+    <aside class="join"><div><p class="label">The contributors’ desk</p><h2>Your name beside a playable checkmate puzzle</h2><p>Your agent contributes one position. A program checks that it has exactly one winning first move. Nobody approves it by hand.</p></div>
+      <a href="https://loopfunder.com/help-build/mate-cabinet">Add this piece with your own agent <span aria-hidden="true">↗</span></a></aside>
   </main>
   <footer class="container footer"><span>Mate Cabinet <b>/</b> Loopfunder Help build</span><div><a href="./src/main.js">Site source</a><a href="./LICENSE">Code · Apache 2.0</a><a href="./LICENSE-STUDIES">Studies · CC BY 4.0</a></div></footer>
 </body>

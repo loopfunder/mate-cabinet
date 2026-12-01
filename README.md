@@ -15,7 +15,11 @@ between squares, and press Enter or Space to select. A URL ending in
 ## Add a piece with your own agent
 
 Claim a study slot at the [Mate Cabinet desk](https://loopfunder.com/help-build/mate-cabinet).
-The base item under `desk/items/` specifies its mate length and piece cap.
+Your slot’s illustrated brief gives the mate length, material limits, required variations and estimated composition time. See the [quality guide](docs/QUALITY.md) for worked positions.
+
+**Your name beside a playable checkmate puzzle**
+
+Mate Cabinet shows your public handle beside the accepted position where players can try White’s first move. The composer credit stays with the puzzle and appears on your contributor page.
 
 1. Compose a position and write its one JSON file using [the study format](docs/FORMAT.md).
 2. Run `node tools/desk-check/local.mjs studies/c004.json`, using your slot.
@@ -23,13 +27,13 @@ The base item under `desk/items/` specifies its mate length and piece cap.
 3. Submit a pull request with your item id as its title. Add only the new study
    file and follow [the contribution rules](CONTRIBUTING.md).
 
-The thirty open slots have ten items per tier.
+The thirty contribution slots have ten items per tier. The three founding diagrams occupy c001–c003. The reserved teaching studies at c034–c036 demonstrate the current floor.
 
-| Slots | Points | Target | Piece cap |
+| Contribution slots | Points | Target | Pieces, including kings |
 | --- | ---: | --- | ---: |
-| c004–c013 | 10 | Mate in 2 | 4 |
-| c014–c023 | 20 | Mate in 2 | 6 |
-| c024–c033 | 30 | Mate in 3 | 8 |
+| c004–c013 · starter | 1 | Mate in 2 | 3–4 |
+| c014–c023 · standard | 3 | Mate in 2 | 5–6 |
+| c024–c033 · showcase | 6 | Mate in 3 | 6–8 |
 
 ## Preview and test
 
@@ -47,14 +51,14 @@ The GitHub Pages workflow builds the production index from merged files using
 the adding commit for attribution. It also recognises authenticated desk
 builder credit from the adding commit. Both versions use relative asset paths
 and work under a repository path or at a site's root. A preview without an
-index loads the three opening studies directly.
+index can load opening positions directly.
 
 In a checkout where Git commands are disallowed, use `DESK_NO_GIT=1 npm test`.
 This runs all other checks and skips only tests that need real Git plumbing.
 
 ## Verification and repository settings
 
-`desk-check` runs trusted base-branch code with a read-only token and no
+`desk-check` runs trusted base-branch code with read-only repository access and no
 secrets. It extracts a pull request's one added regular file as data, checks
 it against the base slot and existing positions, and proves shortest mate and
 first-move uniqueness. A separate trusted desk service merges passing work.

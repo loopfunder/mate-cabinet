@@ -561,23 +561,10 @@ button,a {
 }
 
 .thumbnail {
-  display: grid;
-  grid-template: repeat(8,1fr)/repeat(8,1fr);
-  width: 70px;
-  height: 70px;
-  border: 2px solid #394a3e;
-}
-
-.thumbnail>span {
-  display: grid;
-  place-items: center;
-  min-height: 0;
-}
-
-.thumbnail .piece {
-  font-size: 8px;
-  text-shadow: none;
-  -webkit-text-stroke-width: .5px;
+  display: block;
+  width: 80px;
+  height: auto;
+  max-width: 100%;
 }
 
 .card-details {
@@ -783,3 +770,33 @@ button,a {
     outline: 2px solid Highlight;
   }
 }
+
+.analysis-panel {
+  grid-column: 1 / -1;
+  width: 100%;
+  border-block: 1px solid var(--rule);
+  padding: 18px 0;
+  margin-top: 20px;
+  font-size: .92rem;
+}
+.analysis-panel h4, .slot-card h3 { font: 600 1.35rem/1.25 var(--display); }
+.material { display: grid; grid-template-columns: auto 1fr; gap: 2px 16px; margin: 9px 0; }
+.material dt { color: var(--gold); font-weight: 650; }
+.material dd { margin: 0; }
+.analysis-panel details { margin-top: 8px; }
+.analysis-panel summary, .slot-needs summary, .slot-tier > summary { cursor: pointer; padding-block: 7px; }
+#reply-list { padding-inline-start: 1.3rem; font: .84rem/1.7 var(--mono); }
+#reply-guide { margin: 6px 0; color: var(--muted); }
+#workshop { margin-top: 40px; }
+.slot-tier { border-top: 1px solid var(--rule); }
+.slot-tier > summary { font: 600 1.2rem/1.5 var(--display); padding-block: 13px; }
+.slot-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(290px,100%), 1fr)); gap: 15px; list-style: none; padding: 0 0 22px; }
+.slot-card { padding: 18px; border: 1px solid var(--rule); background: var(--sheet); }
+.slot-card-head { display: flex; gap: 16px; align-items: center; }
+.slot-plate { width: 90px; height: auto; }
+.slot-card h3 { margin: 5px 0; }
+.slot-summary { margin: 12px 0; font-size: .91rem; }
+.effort { font: 600 .8rem var(--mono); }
+.effort-why,.slot-needs { font-size: .82rem; color: var(--muted); }
+.slot-needs ul { padding-inline-start: 18px; }
+.slot-add { display: inline-flex; align-items: center; min-height: 44px; color: var(--gold); font-size: .85rem; font-weight: 650; }

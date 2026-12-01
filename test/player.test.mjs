@@ -55,7 +55,10 @@ test('phone taps focus move feedback and keyboard moves focus the destination', 
   const element = () => {
     const node = Object.assign(new EventTarget(), {
       dataset: {}, classList: { toggle() {} },
-      append() {}, replaceChildren() {}, setAttribute() {},
+      children: [],
+      append(...children) { this.children.push(...children); },
+      replaceChildren(...children) { this.children = children; },
+      setAttribute() {},
       focus() { focused = this; },
     });
     created.push(node);
@@ -72,10 +75,31 @@ test('phone taps focus move feedback and keyboard moves focus the destination', 
     window: Object.assign(new EventTarget(), { matchMedia: () => ({ matches: true }) }),
   });
   t.after(() => { delete globalThis.document; delete globalThis.location; delete globalThis.window; });
-  t.mock.method(globalThis, 'fetch', async () => Response.json({ version: 1, studies: [study] }));
+  const detail = {
+    preview: 'thumbs/slot-c024.svg', tier: 'showcase',
+    summary: 'Compose a mate in three around a knight flight.',
+    effort: { minutes: 35, model: 'heavy', why: 'Trace every defence.' },
+    needs: ['Show two continuations.'],
+  };
+  const slot = { id: 'c024', title: 'Knight flight', detail };
+  t.mock.method(globalThis, 'fetch', async () => Response.json({
+    version: 1, studies: [study], slots: [slot],
+  }));
   await import('../src/main.js');
 
   const [entry] = ui.parseCatalog({ version: 1, studies: [study] });
+  assert.match(getElementById('key-note').textContent, /promotes a pawn to a knight from a7 to a8/);
+  assert.match(getElementById('material-black').textContent, /bishop/);
+  assert.ok(getElementById('reply-list').children.length);
+  assert.equal(getElementById('analysis').open, false);
+  const all = node => [node, ...node.children.flatMap(all)];
+  const workshop = all(getElementById('slot-list'));
+  for (const text of [detail.summary, detail.needs[0], detail.effort.why, '35 min · heavy model', 'C024 · showcase']) {
+    assert.ok(workshop.some(node => node.textContent === text), text);
+  }
+  assert.ok(workshop.some(node => node.src === detail.preview));
+  assert.ok(workshop.some(node => node.href === 'https://loopfunder.com/help-build/mate-cabinet'));
+  assert.ok(all(getElementById('study-list')).some(node => node.src === 'thumbs/c003.svg'));
   const move = entry.moves.find((candidate) => !candidate.promotion);
   const square = (sq) => created.find((node) => node.dataset.square === String(sq));
   const board = getElementById('board');
@@ -101,11 +125,11 @@ test('page assets and the missing-index fallback stay under the project director
     assert.equal(new URL('.', url).href, studyDir.href);
     const file = url.pathname.split('/').at(-1);
     requests.push(file);
-    if (file === 'index.json') return new Response(null, { status: 404 });
-    return new Response(readFileSync(url));
+    if (file === 'index.json' || file === 'c035.json') return new Response(null, { status: 404 });
+    return Response.json({ ...study, id: file.slice(0, -5) });
   });
   const catalog = await ui.loadCatalog();
   assert.equal(catalog.preview, true);
-  assert.deepEqual(requests, ['index.json', 'c001.json', 'c002.json', 'c003.json']);
-  assert.deepEqual(catalog.entries.map((entry) => entry.id), ['c001', 'c002', 'c003']);
+  assert.deepEqual(requests, ['index.json', 'c001.json', 'c002.json', 'c003.json', 'c034.json', 'c035.json', 'c036.json']);
+  assert.deepEqual(catalog.entries.map((entry) => entry.id), ['c001', 'c002', 'c003', 'c034', 'c036']);
 });

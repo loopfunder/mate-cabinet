@@ -1,14 +1,37 @@
 {
   "item_id": "c010",
-  "title": "A warm-up",
-  "brief": "Compose an original orthodox chess position for studies/c010.json. White must force mate in exactly 2 moves with only one legal first move that works.\n\nUse at most 4 pieces including both kings. A good start is to put the black king near an edge and build a position that requires White to take away its last flight square before delivering mate.\n\nUse the four fields in docs/FORMAT.md. Try the included composition tool with your own seed, then choose a position with an instructive key and check all the defences.\n\nRun node tools/desk-check/local.mjs studies/c010.json, then open a pull request titled c010 that adds only studies/c010.json.",
-  "acceptance": "One JSON file at studies/c010.json, up to 4,096 bytes, following docs/FORMAT.md. It passes face legality and the 4-piece cap. The shortest forced mate is exactly 2, with one key. It is distinct from merged studies. The local command prints ACCEPTED.",
+  "title": "A pawn near home",
+  "brief": "Sketch a pawn on its home rank and compare the squares it can reach in one move. Turn a small change in pawn structure into a visible difference between two finishes.\n\nThe starter floor requires the following. Compose an orthodox mate in exactly 2 White moves with one winning first move. Use 3 to 4 men in the starting diagram, including both kings. Leave Black at least 2 legal replies after the key. Give Black two replies with no winning White second move in common. Leave a diagram distance of at least 2 from every exhibit after alignment.\n\nSee docs/FORMAT.md for the four study fields and docs/QUALITY.md for scoring.\n\nRun node tools/desk-check/local.mjs studies/c010.json. Open a pull request titled c010 adding only studies/c010.json.",
+  "acceptance": "One legal study at studies/c010.json within 4,096 bytes. The starter floor requires the following. Compose an orthodox mate in exactly 2 White moves with one winning first move. Use 3 to 4 men in the starting diagram, including both kings. Leave Black at least 2 legal replies after the key. Give Black two replies with no winning White second move in common. Leave a diagram distance of at least 2 from every exhibit after alignment.",
   "slot_path": "studies/c010.json",
   "check_kind": "auto",
-  "points": 10,
+  "points": 1,
   "depends_on": [],
   "spec": {
     "mate_in": 2,
-    "max_pieces": 4
+    "max_pieces": 4,
+    "quality": {
+      "min_pieces": 3,
+      "min_replies": 2,
+      "min_answers": 2,
+      "min_distance": 2
+    }
+  },
+  "detail": {
+    "summary": "Sketch a pawn on its home rank and compare the squares it can reach in one move. Turn a small change in pawn structure into a visible difference between two finishes.",
+    "tier": "starter",
+    "effort": {
+      "minutes": 5,
+      "model": "light",
+      "why": "A small board is quick to search. Play both replies to check that the mating move really changes."
+    },
+    "preview": "thumbs/slot-c010.svg",
+    "needs": [
+      "Compose an orthodox mate in exactly 2 White moves with one winning first move.",
+      "Use 3 to 4 men in the starting diagram, including both kings.",
+      "Leave Black at least 2 legal replies after the key.",
+      "Give Black two replies with no winning White second move in common.",
+      "Leave a diagram distance of at least 2 from every exhibit after alignment."
+    ]
   }
 }

@@ -2,14 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { loadProject, isProtected, matchSlot } from '../lib/common.mjs';
+import { checkStudy, loadSpec, parseStudyData } from '../study.mjs';
 import * as generator from '../make-items.mjs';
-import { checkStudy, loadExistingKeys, loadSpec, parseStudyData } from '../study.mjs';
-import { canonicalKey } from '../../../src/engine.js';
 
 const root = new URL('../../../', import.meta.url);
 const read = (path) => readFileSync(new URL(path, root), 'utf8');
-const ids = Array.from({ length: 33 }, (_, i) => `c${String(i + 1).padStart(3, '0')}`);
-test('all 33 base items match the generator, slot policy and tier schedule', () => {
+const ids = Array.from({ length: 36 }, (_, i) => `c${String(i + 1).padStart(3, '0')}`);
+test('all 36 base items match the generator, slot policy and tier schedule', () => {
   const project = loadProject(new URL('desk/project.json', root));
   assert.equal(project.slug, 'mate-cabinet');
   for (const path of ['tools/desk-check/study.mjs', 'studies/index.json', 'desk/items/c004.json']) {
@@ -18,31 +17,62 @@ test('all 33 base items match the generator, slot policy and tier schedule', () 
   assert.deepEqual(readdirSync(new URL('desk/items/', root)).sort(), ids.map((id) => `${id}.json`));
   assert.deepEqual(generator.buildAllItems().map((item) => item.item_id), ids);
   for (const [i, item] of generator.buildAllItems().entries()) {
-    const tier = i < 3 ? i : Math.floor((i - 3) / 10);
+    const tier = i < 3 ? i : i >= 33 ? i - 33 : Math.floor((i - 3) / 10);
     assert.deepEqual(item, JSON.parse(read(`desk/items/${ids[i]}.json`)));
-    assert.equal(item.points, [10, 20, 30][tier]);
-    assert.deepEqual(item.spec, [{ mate_in: 2, max_pieces: 4 }, { mate_in: 2, max_pieces: 6 }, { mate_in: 3, max_pieces: 8 }][tier]);
+    assert.equal(item.points, [1, 3, 6][tier]);
+    assert.equal(item.spec.mate_in, [2, 2, 3][tier]);
+    assert.equal(item.spec.max_pieces, [4, 6, 8][tier]);
+    assert.deepEqual(item.spec.quality, {
+      min_pieces: [3, 5, 6][tier], min_replies: [2, 3, 3][tier], min_answers: 2, min_distance: 2,
+    });
     assert.equal(item.check_kind, 'auto');
     assert.equal(matchSlot(project, item.slot_path)?.itemId, item.item_id);
     assert.equal(matchSlot(project, item.slot_path)?.slot.max_bytes, 4096);
   }
-  for (const bad of ['studies/c000.json', 'studies/c034.json', 'studies/C004.json', 'studies/c004.txt']) {
+  for (const bad of ['studies/c000.json', 'studies/c037.json', 'studies/C004.json', 'studies/c004.txt']) {
     assert.equal(matchSlot(project, bad), null);
   }
 });
 
-test('the three seed studies pass against their own limits and other accepted positions', () => {
-  const seen = new Set();
-  for (const id of ids.slice(0, 3)) {
+test('every brief fits the desk detail contract and has an illustrated commission', () => {
+  const summaries = new Set();
+  const seeds = JSON.parse(read('desk/kit.json')).seedIds;
+  assert.deepEqual(seeds, ['c001','c002','c003','c034','c035','c036']);
+  for (const item of generator.buildAllItems()) {
+    const {summary, tier, effort, preview, needs} = item.detail;
+    assert.deepEqual(Object.keys(item.detail).sort(), ['effort','needs','preview','summary','tier']);
+    assert.ok(summary.length >= 20 && summary.length <= 600 && !summaries.has(summary));
+    summaries.add(summary);
+    assert.ok(['starter','standard','showcase'].includes(tier));
+    assert.deepEqual(Object.keys(effort).sort(), ['minutes','model','why']);
+    assert.ok(Number.isInteger(effort.minutes) && effort.minutes >= 1 && effort.minutes <= 600);
+    assert.ok(['light','standard','heavy'].includes(effort.model));
+    assert.ok(effort.why.length && effort.why.length <= 200 && !effort.why.includes('\n'));
+    assert.ok(needs.length >= 1 && needs.length <= 8);
+    assert.ok(needs.every(line => line.length && line.length <= 120 && !line.includes('\n')));
+    const id = item.item_id;
+    assert.equal(preview, seeds.includes(id) ? `thumbs/${id}.svg` : `thumbs/slot-${id}.svg`);
+    assert.ok(item.brief.includes(tier) && item.acceptance.includes(tier));
+    if (seeds.includes(id)) continue;
+    const hint = generator.slotHints[id];
+    assert.ok(hint.length >= 2 && hint.length <= item.spec.max_pieces);
+    assert.ok(hint.every(man => /^[kqrbnpKQRBNP][a-h][1-8]$/.test(man)));
+    assert.equal(new Set(hint.map(man => man.slice(1))).size, hint.length);
+  }
+});
+
+test('published teaching seeds pass their tier beside all five other reserved exhibits', () => {
+  const seeds = JSON.parse(read('desk/kit.json')).seedIds;
+  const peers = seeds.map(id => {
     const text = read(`studies/${id}.json`);
-    const parsed = parseStudyData(text, { expectedId: id });
-    assert.equal(parsed.ok, true, parsed.errors.join(' / '));
-    const canonical = canonicalKey(parsed.position);
-    assert.ok(!seen.has(canonical), id);
-    seen.add(canonical);
-    const spec = loadSpec(new URL('desk/items/', root).pathname, id);
-    const existing = loadExistingKeys(new URL('studies/', root).pathname, { skipName: `${id}.json` });
-    const result = checkStudy(text, { expectedId: id, spec, existing });
+    const parsed = parseStudyData(text, {expectedId: id});
+    assert.ok(parsed.ok, parsed.errors.join(' / '));
+    return {id, text, key: parsed.key, name: id + '.json'};
+  });
+  for (const seed of peers.slice(3)) {
+    const spec = loadSpec(new URL('desk/items/', root).pathname, seed.id);
+    const existing = peers.filter(peer => peer.id !== seed.id);
+    const result = checkStudy(seed.text, {expectedId: seed.id, spec, existing});
     assert.equal(result.ok, true, result.errors.join(' / '));
   }
 });

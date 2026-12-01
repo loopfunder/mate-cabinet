@@ -56,13 +56,13 @@ test('the study CLI returns ordinary rejection verdicts for bounded encoding, de
   expectRejection(/4,096 bytes/);
 });
 
-test('existing index reads assigned slot names including c033 and fails closed on a missing directory or broken slot', (t) => {
+test('existing index reads assigned slot names including c036 and fails closed on a missing directory or broken slot', (t) => {
   const dir = workspace(t);
   const seed = JSON.parse(readFileSync(new URL('../studies/c001.json', import.meta.url)));
-  writeFileSync(join(dir, 'c033.json'), JSON.stringify({ ...seed, id: 'c033' }));
+  writeFileSync(join(dir, 'c036.json'), JSON.stringify({ ...seed, id: 'c036' }));
   writeFileSync(join(dir, 'index.json'), 'metadata');
-  mkdirSync(join(dir, 'c034.json'));
-  assert.deepEqual(loadExistingKeys(dir).map(({ name }) => name), ['c033.json']);
+  mkdirSync(join(dir, 'c037.json'));
+  assert.deepEqual(loadExistingKeys(dir).map(({ name }) => name), ['c036.json']);
   assert.throws(() => loadExistingKeys(join(dir, 'absent')));
   symlinkSync('absent', join(dir, 'c002.json'));
   assert.throws(() => loadExistingKeys(dir), /merged study c002.json/);

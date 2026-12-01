@@ -21,7 +21,7 @@ test('strict file, exact schema, title and ID rules reject malformed contributio
     ['{', /JSON/], ['[]', /JSON object/], ['{} true', /trailing characters/], [' '.repeat(4097), /4,096 bytes/],
     ['{"id":"c004","\u0069d":"c005"}', /duplicate key/], ['{"__proto__":{}}', /forbidden key/],
     ['{"title":[[[[]]]]}', /nesting/], ['{"mate_in":1e999}', /out of range/],
-    [{ id: 'c000' }, /c001 to c033/], [{ id: 'c034' }, /c001 to c033/], [{ id: 'c004\n' }, /c001 to c033/],
+    [{ id: 'c000' }, /c001 to c036/], [{ id: 'c037' }, /c001 to c036/], [{ id: 'c004\n' }, /c001 to c036/],
     [{ id: 'c005' }, /must match/], [{ title: '' }, /title/], [{ title: ' hi' }, /title/],
     [{ title: ' '.repeat(3) }, /title/], [{ title: 'a'.repeat(61) }, /title/], [{ title: 'https://example.org' }, /title/],
     [{ title: '<script>' }, /title/], [{ title: 'a\u034Fb' }, /title/], [{ title: 'a\u202Eb' }, /title/], [{ title: 'a\ud800' }, /title/],
@@ -127,6 +127,9 @@ test('the check stage and final verdict bind to the base item, even without a Gi
     writeFileSync(specFile, JSON.stringify({ item_id: 'c004', slot_path: 'studies/c005.json', spec }));
     cannot(run(args), /slot_path/);
     writeFileSync(specFile, JSON.stringify({ item_id: 'c004', slot_path: 'studies/c004.json', spec }));
+    cannot(run(args), /missing its quality limits/);
+    const quality = { min_replies: 2, min_answers: 2, min_pieces: 3, min_distance: 2 };
+    writeFileSync(specFile, JSON.stringify({ item_id: 'c004', slot_path: 'studies/c004.json', spec: { ...spec, quality } }));
     const bytes = readFileSync(submission);
     for (const [bad, error] of [
       [Buffer.from([0xff]), /valid UTF-8/], [Buffer.concat([Buffer.from([239, 187, 191]), bytes]), /byte order mark/],
@@ -140,18 +143,18 @@ test('the check stage and final verdict bind to the base item, even without a Gi
     writeFileSync(join(existing, 'c001.json'), 'malformed');
     cannot(run(args), /merged study c001.json/);
     rmSync(join(existing, 'c001.json'));
-    const winning = { ...sample, fen: '3Q4/p7/8/8/8/8/8/k2K4 w - - 0 1' };
+    const winning = { ...sample, fen: '1Q6/8/8/8/3K4/k1r5/8/8 w - - 0 1' };
     const maximum = Buffer.from(JSON.stringify(winning).padEnd(4096, ' '));
     writeFileSync(submission, maximum);
     const accepted = run(args);
     assert.equal(accepted.status, 0, accepted.stdout + accepted.stderr);
     assert.match(accepted.stdout, /^ACCEPTED: c004 \(mate in 2, 4 pieces, unique key\)/);
-    assert.equal(JSON.parse(readFileSync(verdict, 'utf8')).stats.key, 'd1c2');
+    assert.equal(JSON.parse(readFileSync(verdict, 'utf8')).stats.key, 'd4c3');
     assert.equal(final().status, 0);
     writeFileSync(join(existing, 'c001.json'), JSON.stringify({ ...winning, id: 'c001' }));
     cannot(run(args), /copy of studies\/c001/);
     rmSync(join(existing, 'c001.json'));
-    writeFileSync(specFile, JSON.stringify({ item_id: 'c004', slot_path: 'studies/c004.json', spec: { ...spec, max_pieces: 3 } }));
+    writeFileSync(specFile, JSON.stringify({ item_id: 'c004', slot_path: 'studies/c004.json', spec: { ...spec, quality, max_pieces: 3 } }));
     cannot(run(args), /4 pieces.*3/);
 
     writeFileSync(gateFile, JSON.stringify({ kind: 'remove', path: 'studies/c004.json', item_id: 'c004' }));

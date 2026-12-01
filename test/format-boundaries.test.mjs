@@ -42,8 +42,8 @@ test('an en passant predecessor must admit the same pawn-origin accounting as a 
 });
 
 test('study identifiers and every required field are checked independently', () => {
-  for (const id of ['c001', 'c033']) expectOk(parse({ id }));
-  for (const id of ['c000', 'c034', null, 'C001']) expectError(parse({ id }), /id/);
+  for (const id of ['c001', 'c036']) expectOk(parse({ id }));
+  for (const id of ['c000', 'c037', null, 'C001']) expectError(parse({ id }), /id/);
   expectError(parseStudyData(text(), { expectedId: 'c002' }), /match/);
   for (const field of Object.keys(seeds[0])) expectError(parse({ [field]: undefined }), new RegExp(field));
 });
@@ -112,7 +112,7 @@ test('the proof accepts each seed at its exact piece and work limit', () => {
 test('an eight-piece mate in three fits the last open slot at both size limits', () => {
   const { spec } = JSON.parse(readFileSync(new URL('../desk/items/c033.json', import.meta.url)));
   const source = text({
-    id: 'c033', title: 'Last file', mate_in: 3, fen: '8/kB6/p7/3n4/K4Q2/8/PP6/8 w - - 0 1',
+    id: 'c033', title: 'Last file', mate_in: 3, fen: '8/8/7b/8/3PQK1k/R3p3/2p5/8 w - - 0 1',
   }).padEnd(4096, ' ');
   const result = checkStudy(source, { expectedId: 'c033', spec });
   expectOk(result);

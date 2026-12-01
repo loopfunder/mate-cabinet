@@ -31,12 +31,12 @@ const BASE_STUDY = {
 
 const GOOD_STUDY = {
   id: 'c002', title: 'Test study', mate_in: 2,
-  fen: '3Q4/p7/8/8/8/8/8/k2K4 w - - 0 1',
+  fen: '1Q6/8/8/8/3K4/k1r5/8/8 w - - 0 1',
 };
 
 const C002_ITEM = {
   item_id: 'c002', slot_path: 'studies/c002.json',
-  spec: { mate_in: 2, max_pieces: 4 },
+  spec: { mate_in: 2, max_pieces: 4, quality: { min_replies: 2, min_answers: 2, min_pieces: 3, min_distance: 2 } },
 };
 
 function makeRepo(prChange, proj = project) {
@@ -305,7 +305,7 @@ test('real git: a mirrored copy of a merged study passes the gate but fails the 
     id: 'c002',
     title: 'My totally new study',
     mate_in: 2,
-    fen: '4Q3/7p/8/8/8/8/8/4K2k w - - 0 1',
+    fen: '6Q1/8/8/8/4K3/5r1k/8/8 w - - 0 1',
   };
   const ctx = makeRepo((repo) => writeFileSync(join(repo, 'studies', 'c002.json'), JSON.stringify(copy)));
   try {

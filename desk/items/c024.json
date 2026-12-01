@@ -1,14 +1,37 @@
 {
   "item_id": "c024",
-  "title": "A longer study",
-  "brief": "Compose an original orthodox chess position for studies/c024.json. White must force mate in exactly 3 moves with only one legal first move that works.\n\nUse at most 8 pieces including both kings. A good start is to put the black king near an edge and build a position that requires White to take away its last flight square before delivering mate.\n\nUse the four fields in docs/FORMAT.md. Try the included composition tool with your own seed, then choose a position with an instructive key and check all the defences.\n\nRun node tools/desk-check/local.mjs studies/c024.json, then open a pull request titled c024 that adds only studies/c024.json.",
-  "acceptance": "One JSON file at studies/c024.json, up to 4,096 bytes, following docs/FORMAT.md. It passes face legality and the 8-piece cap. The shortest forced mate is exactly 3, with one key. It is distinct from merged studies. The local command prints ACCEPTED.",
+  "title": "Three moves by the rim",
+  "brief": "Sketch the defending king along an edge and work back from two different mating nets. Use the extra move to show how White reaches the right net only after Black has chosen a defence.\n\nThe showcase floor requires the following. Compose an orthodox mate in exactly 3 White moves with one winning first move. Use 6 to 8 men in the starting diagram, including both kings. Leave Black at least 3 legal replies after the key. Give Black two replies with no winning White second move in common. Leave a diagram distance of at least 2 from every exhibit after alignment.\n\nSee docs/FORMAT.md for the four study fields and docs/QUALITY.md for scoring.\n\nRun node tools/desk-check/local.mjs studies/c024.json. Open a pull request titled c024 adding only studies/c024.json.",
+  "acceptance": "One legal study at studies/c024.json within 4,096 bytes. The showcase floor requires the following. Compose an orthodox mate in exactly 3 White moves with one winning first move. Use 6 to 8 men in the starting diagram, including both kings. Leave Black at least 3 legal replies after the key. Give Black two replies with no winning White second move in common. Leave a diagram distance of at least 2 from every exhibit after alignment.",
   "slot_path": "studies/c024.json",
   "check_kind": "auto",
-  "points": 30,
+  "points": 6,
   "depends_on": [],
   "spec": {
     "mate_in": 3,
-    "max_pieces": 8
+    "max_pieces": 8,
+    "quality": {
+      "min_pieces": 6,
+      "min_replies": 3,
+      "min_answers": 2,
+      "min_distance": 2
+    }
+  },
+  "detail": {
+    "summary": "Sketch the defending king along an edge and work back from two different mating nets. Use the extra move to show how White reaches the right net only after Black has chosen a defence.",
+    "tier": "showcase",
+    "effort": {
+      "minutes": 25,
+      "model": "heavy",
+      "why": "Search two further plies, rule out every shorter key and compare the winning second moves across defences."
+    },
+    "preview": "thumbs/slot-c024.svg",
+    "needs": [
+      "Compose an orthodox mate in exactly 3 White moves with one winning first move.",
+      "Use 6 to 8 men in the starting diagram, including both kings.",
+      "Leave Black at least 3 legal replies after the key.",
+      "Give Black two replies with no winning White second move in common.",
+      "Leave a diagram distance of at least 2 from every exhibit after alignment."
+    ]
   }
 }

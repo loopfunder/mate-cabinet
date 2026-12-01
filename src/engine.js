@@ -228,7 +228,7 @@ export function canonicalKey(pos) {
 export const MAX_WORK = 1_000_000;
 const exhausted = Symbol('mate search budget');
 
-export function proveMate(pos, mateIn, { maxWork = MAX_WORK } = {}) {
+export function proveMate(pos, mateIn, { maxWork = MAX_WORK, analyse = false } = {}) {
   if (pos.turn !== 'w' || ![2, 3].includes(mateIn)) throw new Error('mate search requires White to move and depth 2 or 3');
   const limit = Number.isSafeInteger(maxWork) ? Math.min(MAX_WORK, Math.max(0, maxWork)) : MAX_WORK;
   let work = 0;
@@ -261,7 +261,18 @@ export function proveMate(pos, mateIn, { maxWork = MAX_WORK } = {}) {
       // Two keys already disprove uniqueness.
       if (keys.length === 2) return { reason: 'multiple', keys, work };
     }
-    return { reason: keys.length === 1 ? 'unique' : 'none', keys, work };
+    if (!keys.length) return { reason: 'none', keys, work };
+    if (!analyse) return { reason: 'unique', keys, work };
+    const [, afterKey] = roots.find(([move]) => moveName(move) === keys[0]);
+    const variations = [];
+    for (const [defence, next] of successors(afterKey, charge)) {
+      const answers = [];
+      for (const [answer, following] of successors(next, charge)) {
+        if (wins(following, 2 * mateIn - 4)) answers.push(moveName(answer));
+      }
+      variations.push({ defence: moveName(defence), answers });
+    }
+    return { reason: 'unique', keys, work, variations };
   } catch (error) {
     if (error !== exhausted) throw error;
     return { reason: 'budget', keys: [], work };

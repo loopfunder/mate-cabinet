@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="174" viewBox="0 0 160 174">
+<title>The Promotion Threat · C002</title>
+<desc>Starting position with White at the bottom. kh1, pc2, Bd2, Ke2, Re4, Pa5.</desc>
+<defs><pattern id="board" x="8" y="8" width="36" height="36" patternUnits="userSpaceOnUse"><rect width="36" height="36" fill="#f3ead3"/><path d="M18 0h18v18H18zM0 18h18v18H0z" fill="#9dac96"/></pattern></defs>
+<rect width="160" height="174" rx="3" fill="#273e32"/>
+<rect x="8" y="8" width="144" height="144" fill="url(#board)"/>
+<g stroke-width="1.1" stroke-linejoin="round" stroke-linecap="round" opacity="1"><g data-square="h1" data-piece="k" transform="translate(135 135)" fill="#20382e" stroke="#11261b"><path d="M8 1v4m-2-2h4M5 6q-5-3-3 2l3 4h6l3-4q2-5-3-2Q8 3 5 6Zm0 7h6l1 2H4Z"/></g><g data-square="c2" data-piece="p" transform="translate(45 117)" fill="#20382e" stroke="#11261b"><path d="M6 7a3 3 0 1 1 4 0q2 2 0 4l3 4H3l3-4q-2-2 0-4Z"/></g><g data-square="d2" data-piece="B" transform="translate(63 117)" fill="#fffbed" stroke="#273b30"><path d="M8 2Q2 7 5 10l1 2h4l1-2q3-3-3-8ZM5 13h6l2 2H3Z"/><path d="m9 5-2 3" fill="none"/></g><g data-square="e2" data-piece="K" transform="translate(81 117)" fill="#fffbed" stroke="#273b30"><path d="M8 1v4m-2-2h4M5 6q-5-3-3 2l3 4h6l3-4q2-5-3-2Q8 3 5 6Zm0 7h6l1 2H4Z"/></g><g data-square="e4" data-piece="R" transform="translate(81 81)" fill="#fffbed" stroke="#273b30"><path d="M2 2h3v2h2V2h2v2h2V2h3v5l-3 2v3l2 3H3l2-3V9L2 7Z"/></g><g data-square="a5" data-piece="P" transform="translate(9 63)" fill="#fffbed" stroke="#273b30"><path d="M6 7a3 3 0 1 1 4 0q2 2 0 4l3 4H3l3-4q-2-2 0-4Z"/></g></g>
+<g fill="#fff6dd" font-family="monospace" font-size="11"><text x="8" y="167">C002</text><text x="152" y="167" text-anchor="end">MATE IN 2</text></g>
+</svg>
