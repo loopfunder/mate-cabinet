@@ -692,7 +692,7 @@ button,a {
     grid-template-columns: repeat(2, 1fr);
     gap: 2px;
   }
-  .lead-studies li:nth-child(n+5) {
+  .lead-studies li:nth-child(n+3) {
     display: none;
   }
   .lede {
