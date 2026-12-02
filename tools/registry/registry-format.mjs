@@ -30,7 +30,9 @@ export function buildStudiesIndex(entries, specFor, legacy = {}) {
       const { mate_in, pieces, key } = result.stats;
       const archived = spec !== assigned;
       const fallbackCredit = reserved.has(id) ? 'Cabinet editors' : 'unknown';
-      const entry = { id, title, author: authorFrom(e) ?? fallbackCredit, fen, mate_in, pieces, key };
+      const author = authorFrom(e);
+      const entry = { id, title, author: author ?? fallbackCredit, fen, mate_in, pieces, key };
+      if (author && e.commit) entry.addedIn = e.commit;
       let variations = result.stats.variations;
       if (archived) {
         entry.tier = 'archive';

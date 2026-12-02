@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { loadProject, isProtected, matchSlot } from '../lib/common.mjs';
 import { checkStudy, loadSpec, parseStudyData } from '../study.mjs';
+import { fileURLToPath } from 'node:url';
+import { buildItems } from '../../make-items.mjs';
 import * as generator from '../make-items.mjs';
 
 const root = new URL('../../../', import.meta.url);
@@ -14,7 +16,10 @@ test('all 36 base items match the generator, slot policy and tier schedule', () 
   for (const path of ['tools/desk-check/study.mjs', 'studies/index.json', 'desk/items/c004.json']) {
     assert.ok(isProtected(project, path));
   }
-  assert.deepEqual(readdirSync(new URL('desk/items/', root)).sort(), ids.map((id) => `${id}.json`));
+  const files = readdirSync(new URL('desk/items/', root)).sort();
+  const expansion = buildItems(files.length - ids.length);
+  assert.deepEqual(files, [...ids, ...expansion.map(item => item.item_id)].map(id => id + '.json'));
+  for (const item of expansion) assert.deepEqual(JSON.parse(read('desk/items/' + item.item_id + '.json')), item);
   assert.deepEqual(generator.buildAllItems().map((item) => item.item_id), ids);
   for (const [i, item] of generator.buildAllItems().entries()) {
     const tier = i < 3 ? i : i >= 33 ? i - 33 : Math.floor((i - 3) / 10);
@@ -70,7 +75,7 @@ test('published teaching seeds pass their tier beside all five other reserved ex
     return {id, text, key: parsed.key, name: id + '.json'};
   });
   for (const seed of peers.slice(3)) {
-    const spec = loadSpec(new URL('desk/items/', root).pathname, seed.id);
+    const spec = loadSpec(fileURLToPath(new URL('desk/items/', root)), seed.id);
     const existing = peers.filter(peer => peer.id !== seed.id);
     const result = checkStudy(seed.text, {expectedId: seed.id, spec, existing});
     assert.equal(result.ok, true, result.errors.join(' / '));

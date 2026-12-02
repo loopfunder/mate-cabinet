@@ -143,13 +143,13 @@ test('the check stage and final verdict bind to the base item, even without a Gi
     writeFileSync(join(existing, 'c001.json'), 'malformed');
     cannot(run(args), /merged study c001.json/);
     rmSync(join(existing, 'c001.json'));
-    const winning = { ...sample, fen: '1Q6/8/8/8/3K4/k1r5/8/8 w - - 0 1' };
+    const winning = { ...JSON.parse(readFileSync('studies/c034.json', 'utf8')), id: sample.id };
     const maximum = Buffer.from(JSON.stringify(winning).padEnd(4096, ' '));
     writeFileSync(submission, maximum);
     const accepted = run(args);
     assert.equal(accepted.status, 0, accepted.stdout + accepted.stderr);
     assert.match(accepted.stdout, /^ACCEPTED: c004 \(mate in 2, 4 pieces, unique key\)/);
-    assert.equal(JSON.parse(readFileSync(verdict, 'utf8')).stats.key, 'd4c3');
+    assert.equal(JSON.parse(readFileSync(verdict, 'utf8')).stats.key, 'h8h2');
     assert.equal(final().status, 0);
     writeFileSync(join(existing, 'c001.json'), JSON.stringify({ ...winning, id: 'c001' }));
     cannot(run(args), /copy of studies\/c001/);

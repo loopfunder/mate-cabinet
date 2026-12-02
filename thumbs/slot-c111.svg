@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="174" viewBox="0 0 160 174">
+<title>Q against PP · king key in 2 · 3 replies</title><desc>Material study for c111. The medallion shows the piece that plays the key.</desc>
+<rect width="160" height="174" rx="3" fill="#273e32"/><rect x="7" y="7" width="146" height="140" fill="#e8ddbd"/>
+<g stroke="#a08a5e" fill="none"><path d="M14 16h40m52 0h40M14 106h132"/><circle cx="80" cy="60" r="38"/><circle cx="80" cy="60" r="34"/><path transform="rotate(0 80 60)" d="M80 17v5"/><path transform="rotate(120 80 60)" d="M80 17v5"/><path transform="rotate(240 80 60)" d="M80 17v5"/></g>
+<g transform="translate(56 36) scale(3)" fill="#fff8e9" stroke="#354737" stroke-linejoin="round"><path d="M8 1v4m-2-2h4M5 6q-5-3-3 2l3 4h6l3-4q2-5-3-2Q8 3 5 6Zm0 7h6l1 2H4Z"/></g>
+<g stroke-linejoin="round"><g transform="translate(52 115)" fill="#fff5db" stroke="#263c31"><path d="M2 4l4 3 2-5 2 5 4-3-3 8H5Zm3 9h6l1 2H4Z"/><circle cx="2" cy="3" r="1"/><circle cx="14" cy="3" r="1"/></g><g transform="translate(72 115)" fill="#567764" stroke="#263c31"><path d="M6 7a3 3 0 1 1 4 0q2 2 0 4l3 4H3l3-4q-2-2 0-4Z"/></g><g transform="translate(92 115)" fill="#567764" stroke="#263c31"><path d="M6 7a3 3 0 1 1 4 0q2 2 0 4l3 4H3l3-4q-2-2 0-4Z"/></g></g>
+<g font-family="monospace" font-size="10" fill="#fff6dd"><text x="8" y="165">STANDARD</text><text x="152" y="165" text-anchor="end">3 REPLIES</text></g></svg>

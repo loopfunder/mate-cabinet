@@ -17,8 +17,29 @@ const outlines = {
   p: '<path d="M6 7a3 3 0 1 1 4 0q2 2 0 4l3 4H3l3-4q-2-2 0-4Z"/>',
 };
 const escape = text => text.replaceAll('&', '&amp;').replaceAll('<','&lt;').replaceAll('>', '&gt;');
+// A printer's specimen of the commissioned ensemble, with the lead shown in
+// a medallion. The arrangement is typography and carries no board coordinates.
+export function ensemblePlate(item) {
+  const {material, lead, replies} = item.spec.theme;
+  const caption = item.detail.tier.toUpperCase();
+  const pieces = [...material].map((p, i) => {
+    const x = 80 + (i - (material.length - 1) / 2) * 20;
+    return `<g transform="translate(${x-8} 115)" fill="${p === p.toUpperCase() ? '#fff5db' : '#567764'}" stroke="#263c31">${outlines[p.toLowerCase()]}</g>`;
+  });
+  const marks = Array.from({length: replies}, (_, i) =>
+    `<path transform="rotate(${360 * i / replies} 80 60)" d="M80 17v5"/>`);
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="174" viewBox="0 0 160 174">
+<title>${escape(item.title)}</title><desc>Material study for ${item.item_id}. The medallion shows the piece that plays the key.</desc>
+<rect width="160" height="174" rx="3" fill="#273e32"/><rect x="7" y="7" width="146" height="140" fill="#e8ddbd"/>
+<g stroke="#a08a5e" fill="none"><path d="M14 16h40m52 0h40M14 106h132"/><circle cx="80" cy="60" r="38"/><circle cx="80" cy="60" r="34"/>${marks.join('')}</g>
+<g transform="translate(56 36) scale(3)" fill="#fff8e9" stroke="#354737" stroke-linejoin="round">${outlines[lead.toLowerCase()]}</g>
+<g stroke-linejoin="round">${pieces.join('')}</g>
+<g font-family="monospace" font-size="10" fill="#fff6dd"><text x="8" y="165">${caption}</text><text x="152" y="165" text-anchor="end">${replies} REPLIES</text></g></svg>\n`;
+}
+
 function plate(item, study) {
   const id = item.item_id;
+  if (!study && item.spec.theme) return ensemblePlate(item);
   const placement = study
     ? parseFen(study.fen).board.flatMap((piece, sq) => piece === '.' ? [] : [piece + squareName(sq)])
     : slotHints[id];

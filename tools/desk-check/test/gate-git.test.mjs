@@ -26,12 +26,12 @@ const project = {
 
 const BASE_STUDY = {
   id: 'c001', title: 'Base study', mate_in: 2,
-  fen: '8/8/4R3/8/5K2/1P6/8/5k2 w - - 0 1',
+  fen: JSON.parse(readFileSync(new URL('../../../studies/c001.json', import.meta.url))).fen,
 };
 
 const GOOD_STUDY = {
   id: 'c002', title: 'Test study', mate_in: 2,
-  fen: '1Q6/8/8/8/3K4/k1r5/8/8 w - - 0 1',
+  fen: JSON.parse(readFileSync(new URL('../../../studies/c034.json', import.meta.url))).fen,
 };
 
 const C002_ITEM = {
@@ -305,7 +305,7 @@ test('real git: a mirrored copy of a merged study passes the gate but fails the 
     id: 'c002',
     title: 'My totally new study',
     mate_in: 2,
-    fen: '6Q1/8/8/8/4K3/5r1k/8/8 w - - 0 1',
+    fen: GOOD_STUDY.fen.split(' ')[0].split('/').map(rank => [...rank].reverse().join('')).join('/') + ' w - - 0 1',
   };
   const ctx = makeRepo((repo) => writeFileSync(join(repo, 'studies', 'c002.json'), JSON.stringify(copy)));
   try {

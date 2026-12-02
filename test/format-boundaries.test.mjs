@@ -109,12 +109,10 @@ test('the proof accepts each seed at its exact piece and work limit', () => {
   }
 });
 
-test('an eight-piece mate in three fits the last open slot at both size limits', () => {
-  const { spec } = JSON.parse(readFileSync(new URL('../desk/items/c033.json', import.meta.url)));
-  const source = text({
-    id: 'c033', title: 'Last file', mate_in: 3, fen: '8/8/7b/8/3PQK1k/R3p3/2p5/8 w - - 0 1',
-  }).padEnd(4096, ' ');
-  const result = checkStudy(source, { expectedId: 'c033', spec });
+test('an eight-piece mate in three fits its teaching slot at both size limits', () => {
+  const { spec } = JSON.parse(readFileSync(new URL('../desk/items/c036.json', import.meta.url)));
+  const source = readFileSync(new URL('../studies/c036.json', import.meta.url), 'utf8').padEnd(4096, ' ');
+  const result = checkStudy(source, { expectedId: 'c036', spec });
   expectOk(result);
   assert.equal(result.stats.pieces, spec.max_pieces);
   assert.equal(result.stats.mate_in, spec.mate_in);

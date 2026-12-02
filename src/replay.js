@@ -1,9 +1,9 @@
-import { planReplay, readDesk, project, validHandle } from './live.js';
+import { planReplay, readDesk, project, validHandle, contributorName } from './live.js';
 
 const $ = id => document.getElementById(id);
 const dateFormat = new Intl.DateTimeFormat(undefined,{dateStyle:'medium',timeStyle:'short',timeZone:'UTC'});
 
-export function replayControls({entries, draw, changeMode, reduced}) {
+export function replayControls({entries, byline, draw, changeMode, reduced}) {
   const range = $('scrub'), play = $('play');
   let active = false, running = false, position = 0, generation = 0, frameId;
   let plan, historyRequest, source, elapsed, previous;
@@ -23,7 +23,9 @@ export function replayControls({entries, draw, changeMode, reduced}) {
     $('replay-date').textContent = frame.date ? dateFormat.format(new Date(frame.date))+' UTC' :
       step ? 'Date unrecorded' : 'Before the first placement';
     const author = last?.row.handle === 'Cabinet editors' ? last.row.handle : validHandle(last?.row.handle);
-    const placed = author ? 'Placed by '+author : 'Placed';
+    const exhibit = last && !last.row.removed_at && frame.entries.find(entry => entry.id === last.row.item_id);
+    const credit = exhibit ? byline(exhibit,last.date ? author : undefined) : contributorName(author,author);
+    const placed = credit ? 'Placed by '+credit : 'Placed';
     const event = last ? [last.row.title || last.row.item_id, last.remove ? 'Removed' : placed].join(' · ') : '';
     const note = source?.truncated ? 'Partial history' : !source ? 'Published order only' : '';
     $('replay-event').textContent = [event, frame.end ? 'Present cabinet' : '', note].filter(Boolean).join(' · ');

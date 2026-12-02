@@ -16,10 +16,11 @@ test('moving one man, including after reflection, costs at most one edit', () =>
 for (const id of ['c004','c014','c024']) {
   test(id + ' worked study clears its limits and a sound shortcut falls short', () => {
     const spec = loadSpec('desk/items', id);
-    const existing = ['c001','c002','c003','c034','c035','c036'].map(peer => ({
+    const closed = {c004:'c034',c014:'c035',c024:'c036'}[id];
+    const existing = ['c001','c002','c003','c034','c035','c036'].filter(peer => peer !== closed).map(peer => ({
       key: parseStudyData(read('studies/' + peer + '.json')).key, name: peer + '.json'
     }));
-    const result = checkStudy(read('test/fixtures/quality/' + id + '.json'), { spec, existing });
+    const result = checkStudy(read('studies/' + closed + '.json'), { expectedId: closed, spec, existing });
     assert.equal(result.ok, true, result.errors[0]);
     const lazy = read('test/fixtures/quality/lazy-' + id + '.json');
     const old = { mate_in: spec.mate_in, max_pieces: spec.max_pieces };
@@ -66,4 +67,12 @@ test('the archived queen study publishes the common mate after every defence', a
     {defence: 'a7a6', answers: ['d8a5']},
     {defence: 'a7a5', answers: ['d8a5']},
   ]);
+});
+
+test('a retired teaching diagram cannot be reclaimed under another title, slot or reflection', () => {
+  const spec = loadSpec('desk/items', 'c005');
+  for (const diagram of ['1Q6/8/8/8/3K4/k1r5/8/8', '6Q1/8/8/8/4K3/5r1k/8/8']) {
+    const text = JSON.stringify({id:'c005',title:'Counterplay',mate_in:2,fen:diagram+' w - - 0 1'});
+    assert.match(checkStudy(text,{expectedId:'c005',spec}).errors[0], /published teaching diagram/);
+  }
 });

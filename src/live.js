@@ -1,9 +1,20 @@
+import { STUDY_ID, isCommissionedSlot } from './study-slots.js';
 import { loadIndex, validBrief } from './catalog.js';
 
 export const project = 'mate-cabinet';
-export const validSlot = id => typeof id === 'string' && /^c(?:00[1-9]|0[12]\d|03[0-6])$/.test(id);
+export const validSlot = id => typeof id === 'string' && STUDY_ID.test(id);
 const states = new Set(['claimed', 'submitted', 'checked', 'agreeing']);
 export const validHandle = value => typeof value === 'string' && /^~?[a-z0-9][a-z0-9-]{0,38}$/i.test(value) ? value : '';
+export function contributorName(name, acceptedHandle) {
+  if (!validHandle(name) || name.startsWith('~')) return name;
+  return name.toLowerCase() === acceptedHandle?.toLowerCase() ? '@' + name : name;
+}
+// GitHub's commit API identifies the authors of these historical additions.
+const verifiedAuthors = new Map([
+  ['6704e23ed3f1dfd4720288ad2a86120985128806', 'msanchezgrice'],
+  ['5b86759de390abcdec29ef18683ae894246f132a', 'msanchezgrice'],
+]);
+
 export const interval = 15000;
 
 export async function readDesk(action, cursor, signal) {
@@ -25,7 +36,40 @@ export class Cabinet {
   sequence = -1;
   failures = 0;
   retryAt = 0;
-  briefRetryAt = 0;
+  boardRetryAt = 0;
+  boardRows = new Map();
+
+  applyBoard(board) {
+    this.boardAvailable = Boolean(board && Array.isArray(board.items) && board.project?.slug === project);
+    if (!this.boardAvailable) return;
+    this.boardRows.clear();
+    if (board.project.state !== 'open') return;
+    for (const row of board.items) {
+      const id = row?.item_id;
+      if (!isCommissionedSlot(id) || row.slot_path !== 'studies/' + id + '.json') continue;
+      this.boardRows.set(id, row.state);
+      const slot = {id, title:row.title, detail:row.detail};
+      if (validBrief(slot)) this.briefs.set(id,slot);
+    }
+  }
+
+  byline(entry, acceptedHandle) {
+    const arrival = this.arrivals.get(entry.id);
+    const handle = acceptedHandle ?? (arrival?.attributed ? arrival.handle : undefined);
+    if (entry.author === 'unknown' && !entry.addedIn) return entry.author;
+    return contributorName(entry.author, verifiedAuthors.get(entry.addedIn) ?? handle);
+  }
+
+  listedSlots() {
+    return this.slots().filter(slot => this.boardRows.has(slot.id) &&
+      (this.boardRows.get(slot.id) !== 'merged' || this.marker(slot.id)));
+  }
+
+  canClaim(id) {
+    return this.boardAvailable === true && !this.failures && (!this.pendingClaims || this.pendingClaims.has(id)) &&
+      this.boardRows.get(id) === 'open' && !this.marker(id) &&
+      (!this.catalog.entries.some(entry => entry.id === id) || this.removed.has(id));
+  }
 
   constructor(catalog) { this.publish(catalog); }
 
@@ -67,7 +111,7 @@ export class Cabinet {
       if (event.kind === 'accepted') {
         // The initial history can span an older occupant and its replacement.
         if (initial) this.removed.delete(event.item_id);
-        this.arrivals.set(event.item_id, {at:event.at, handle:validHandle(event.handle)});
+        this.arrivals.set(event.item_id, {at:event.at, handle:validHandle(event.handle), attributed:true});
       } else if (event.kind === 'removed') {
         this.arrivals.delete(event.item_id);
         const entry = this.catalog.entries.find(e => e.id === event.item_id);
@@ -79,7 +123,7 @@ export class Cabinet {
   entries() { return this.catalog.entries.filter(entry => !this.removed.has(entry.id)); }
 
   marker(id) {
-    if (this.live.has(id)) return this.live.get(id);
+    if (this.live.has(id) && !this.entries().some(e => e.id === id)) return this.live.get(id);
     if (this.arrivals.has(id) && !this.entries().some(e => e.id === id)) {
       return {...this.arrivals.get(id), state:'accepted'};
     }
@@ -98,37 +142,41 @@ export class Cabinet {
 // Apply a withdrawal to the old edition before installing a newer one.
 export async function pollCabinet(world, {now = Date.now(), readIndex = loadIndex,
   readActivity = (cursor,signal) => readDesk('activity',cursor,signal),
-  readBoard = signal => readDesk('board',null,signal), signal} = {}) {
-  const due = now >= world.retryAt;
-  const [activity, index] = await Promise.allSettled([
-    due ? readActivity(world.cursor, signal) : null, readIndex(signal),
-  ]);
-  if (signal?.aborted) return;
-  if (due) {
+  readBoard = signal => readDesk('board',null,signal), onChange = () => {}, signal} = {}) {
+  // During a partial refresh, retire contradicted offers immediately. Only
+  // expose a newly open seat after all reads for this refresh are reconciled.
+  const previous = new Set([...world.boardRows.keys()].filter(id => world.canClaim(id)));
+  world.pendingClaims = previous;
+  const current = () => !signal?.aborted && world.pendingClaims === previous;
+  async function activity() {
+    if (now < world.retryAt) return;
     try {
-      if (activity.status !== 'fulfilled') throw Error('Unavailable');
-      world.activity(activity.value);
+      const page = await readActivity(world.cursor,signal);
+      if (!current()) return;
+      world.activity(page);
       world.failures = world.retryAt = 0;
     } catch {
-      world.live.clear();
+      if (!current()) return;
       world.failures++;
-      world.retryAt = now + interval * 2 ** Math.min(4, world.failures);
+      world.retryAt = now + interval * 2 ** Math.min(4,world.failures);
     }
+    onChange();
   }
-  if (index.status === 'fulfilled') world.publish(index.value, now);
-  // On a cold visit the old index can list only the withdrawn study. Recover
-  // its public brief until Pages publishes the reopened card and its sketch.
-  const missing = [...world.removed.keys()].filter(id => !world.briefs.has(id) && Number(id.slice(1)) >= 4 && Number(id.slice(1)) <= 33);
-  if (!missing.length || world.failures || now < world.briefRetryAt) return;
-  world.briefRetryAt = now + 60000;
+  async function board() {
+    if (now < world.boardRetryAt) return;
+    let snapshot;
+    try { snapshot = await readBoard(signal); } catch { /* No verified open rows. */ }
+    if (!current()) return;
+    world.boardRetryAt = now + 60000;
+    world.applyBoard(snapshot);
+    onChange();
+  }
   try {
-    const board = await readBoard(signal);
-    if (signal?.aborted || board?.project?.slug !== project || !Array.isArray(board.items)) return;
-    for (const {item_id:id,title,detail} of board.items) {
-      const slot = {id,title,detail};
-      if (missing.includes(id) && validBrief(slot)) world.briefs.set(id,slot);
-    }
-  } catch { /* The next published index also supplies the brief. */ }
+    const [catalog] = await Promise.all([readIndex(signal).catch(() => null), activity(), board()]);
+    if (current() && catalog) world.publish(catalog,now);
+  } finally {
+    if (world.pendingClaims === previous) world.pendingClaims = null;
+  }
 }
 
 export function planReplay(entries, timeline) {

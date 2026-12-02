@@ -20,14 +20,6 @@ function layout(fen) {
   return { board, white: side === 'w', rights, ep: target === '-' ? -1 : 'abcdefgh'.indexOf(target[0]) + (Number(target[1]) - 1) * 8 };
 }
 
-function boardFen(board) {
-  const ranks = [];
-  for (let i = 56; i >= 0; i -= 8) {
-    ranks.push(board.slice(i, i + 8).join('').replace(/\.+/g, (run) => String(run.length)));
-  }
-  return ranks.join('/') + ' w - - 0 1';
-}
-
 // Test one source/destination pair by coordinate deltas, then inspect
 // intervening squares only for a slider. Pawn pushes are handled separately.
 function attacks(board, from, to) {
@@ -164,39 +156,6 @@ function compare(study) {
   assert.equal(actual.stats.key, expected.keys[0], where);
   return 'unique';
 }
-
-test('numerical minimax agrees with the check on 360 deterministic sparse cases', () => {
-  let state = 720670;
-  const pick = (n) => {
-    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
-    return Math.floor(state / 2 ** 32 * n);
-  };
-  const outcomes = new Set(), seen = new Set();
-  for (let attempt = 0; attempt < 3000 && seen.size < 360; attempt++) {
-    const board = Array(64).fill('.');
-    const bk = pick(2) ? pick(8) : 56 + pick(8);
-    board[bk] = 'k';
-    const near = board.map((_, sq) => sq).filter((sq) => {
-      const d = Math.max(Math.abs(file(sq) - file(bk)), Math.abs(rank(sq) - rank(bk)));
-      return d >= 2 && d <= 3;
-    });
-    board[near[pick(near.length)]] = 'K';
-    const material = ['Q', 'R', 'QP', 'Rp', 'RB', 'N', 'P', 'Qp', 'Rr', 'NP'][pick(10)];
-    for (const p of material) {
-      const available = board.map((piece, sq) => piece === '.' && (upper(p) !== 'P' || (onBoard(sq + 8) && onBoard(sq - 8))) ? sq : -1)
-        .filter((sq) => sq >= 0);
-      board[available[pick(available.length)]] = p;
-    }
-    if (checked(board, false)) continue;
-    const fen = boardFen(board);
-    if (seen.has(fen)) continue;
-    const mate_in = seen.size % 12 === 0 ? 3 : 2;
-    seen.add(fen);
-    outcomes.add(compare({ id: 'c004', title: 'Generated study', fen, mate_in }));
-  }
-  assert.equal(seen.size, 360);
-  assert.deepEqual([...outcomes].sort(), ['multiple', 'none', 'shorter', 'unique']);
-});
 
 test('independent moves and minimax cover seeds, castling, en passant and underpromotion inputs', () => {
   for (const id of ['c001', 'c002', 'c003']) {

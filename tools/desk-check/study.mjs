@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // CI calls this from the trusted base checkout with fixed base paths.
 import { createHash } from 'node:crypto';
-import { readFileSync, statSync } from 'node:fs';
+import { lstatSync, readFileSync, statSync } from 'node:fs';
 import { join, dirname, basename, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { fileURLToPath } from 'node:url';
@@ -11,15 +11,16 @@ import { attackers, inCheck, parseFen, canonicalKey, proveMate, shade, legalMove
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 export const MAX_BYTES = 4096;
-export const STUDY_ID = /^c(?:00[1-9]|0[12][0-9]|03[0-6])(?![\s\S])/;
-export const STUDY_FILE = /^c(?:00[1-9]|0[12][0-9]|03[0-6])\.json(?![\s\S])/;
+import { STUDY_ID, STUDY_FILE, slotIds } from '../../src/study-slots.js';
+export { STUDY_ID, STUDY_FILE };
 const TITLE_DISALLOWED = /[^\p{L}\p{M}\p{N} &!'’(),?\-–—]/u;
 const INVISIBLE = /\p{Default_Ignorable_Code_Point}/u;
 const stage = 'study';
 
-export function validateSpec(spec) {
+export function validateSpec(spec, expanded = false) {
   if (!spec || typeof spec !== 'object' || Array.isArray(spec)) return 'missing or invalid item spec';
-  if (Object.keys(spec).some(k => !['mate_in', 'max_pieces', 'quality'].includes(k)) || !Object.hasOwn(spec, 'mate_in') || !Object.hasOwn(spec, 'max_pieces')) {
+  const allowed = expanded ? ['mate_in', 'max_pieces', 'quality', 'theme'] : ['mate_in', 'max_pieces', 'quality'];
+  if (Object.keys(spec).some(k => !allowed.includes(k)) || !Object.hasOwn(spec, 'mate_in') || !Object.hasOwn(spec, 'max_pieces')) {
     return 'item spec must have exact keys mate_in, max_pieces and current quality limits';
   }
   if (spec.mate_in !== 2 && spec.mate_in !== 3) return 'item spec mate_in must be 2 or 3';
@@ -34,21 +35,43 @@ export function validateSpec(spec) {
       if (!Number.isInteger(value) || value < min || value > max) return 'invalid item quality limit ' + key;
     }
   }
+  if (expanded) {
+    const theme = spec.theme;
+    const q = spec.quality;
+    if (!theme || Object.keys(theme).sort().join(',') !== 'lead,material,replies' ||
+        typeof theme.material !== 'string' || !/^[BNPQRbnpqr]{1,6}(?![\s\S])/.test(theme.material) ||
+        theme.material !== [...theme.material].sort().join('') ||
+        typeof theme.lead !== 'string' || !/^[KQBRNP](?![\s\S])/.test(theme.lead) ||
+        (theme.lead !== 'K' && !theme.material.includes(theme.lead)) || !q ||
+        !Number.isInteger(theme.replies) || theme.replies < q.min_replies || theme.replies > 218 ||
+        theme.material.length + 2 < q.min_pieces || theme.material.length + 2 > spec.max_pieces) {
+      return 'invalid or missing commission theme';
+    }
+    const tier = spec.mate_in === 3 ? 2 : spec.max_pieces === 4 ? 0 : 1;
+    if (spec.max_pieces !== [4,6,8][tier] || q.min_pieces < [3,5,6][tier] ||
+        q.min_replies < [2,3,3][tier] || q.min_distance < 2 || q.min_answers !== 2) {
+      return 'commission theme requires the full tier limits';
+    }
+  }
   return null;
 }
 
 export function loadSpec(dir, id) {
-  if (typeof id !== 'string' || !STUDY_ID.test(id)) throw new Error('item id must be c001 to c036');
+  if (typeof id !== 'string' || !STUDY_ID.test(id)) throw new Error('item id must be c001 to c036 or c100 to c299');
   const name = `desk/items/${id}.json`;
   let raw;
-  try { raw = readFileSync(join(dir, `${id}.json`), 'utf8'); }
+  const file = join(dir, `${id}.json`);
+  try {
+    if (!lstatSync(file).isFile()) throw new Error('expected a regular item');
+    raw = readRegularBytes(file, 65536, 'base item').toString('utf8');
+  }
   catch { throw new Error(`no item spec could be read at ${name}`); }
   let item;
   try { item = JSON.parse(raw); }
   catch { throw new Error(`${name} is not valid JSON`); }
   if (item?.item_id !== id) throw new Error(`${name} item_id must match ${id}`);
   if (item.slot_path !== `studies/${id}.json`) throw new Error(`${name} has the wrong slot_path`);
-  const error = validateSpec(item.spec);
+  const error = validateSpec(item.spec, id >= 'c100');
   if (error) throw new Error(`${name}: ${error}`);
   if (!item.spec.quality) throw new Error(name + ' is missing its quality limits');
   return item.spec;
@@ -227,7 +250,7 @@ export function parseStudyData(text, { expectedId } = {}) {
     if (Object.keys(study).some((key) => !['id', 'title', 'mate_in', 'fen'].includes(key))) {
       throw new Error('use only id, title, mate_in, and fen; add no other fields');
     }
-    if (typeof study.id !== 'string' || !STUDY_ID.test(study.id)) throw new Error('id must be c001 to c036');
+    if (typeof study.id !== 'string' || !STUDY_ID.test(study.id)) throw new Error('id must be c001 to c036 or c100 to c299');
     if (expectedId !== undefined && study.id !== expectedId) throw new Error(`id must match the slot ${expectedId}`);
     const { title } = study;
     if (typeof title !== 'string' || title !== title.trim() || [...title].length > 60 ||
@@ -286,17 +309,31 @@ function variationCount(variations) {
   return 1;
 }
 
+// Already published, fully worked demonstrations. Keep the same two-edit
+// originality floor against them even after their files leave the public tree.
+const teachingBoards = [
+  '1Q6/8/8/8/3K4/k1r5/8/8',
+  '5Q2/7k/3n4/7K/5B2/8/1p6/8',
+  '8/8/7b/8/3PQK1k/R3p3/2p5/8',
+].map(placement => parseFen(placement + ' w - - 0 1').board);
+
 export function checkStudy(text, { expectedId, spec, existing = [], maxWork } = {}) {
   const reject = (reason) => ({ ok: false, errors: [reason], stats: null });
-  const specError = validateSpec(spec);
-  if (specError) return reject(specError);
   const parsed = parseStudyData(text, { expectedId });
+  const specError = validateSpec(spec, (expectedId ?? parsed.study?.id) >= 'c100');
+  if (specError) return reject(specError);
   if (!parsed.ok) return reject(parsed.errors[0]);
   const { study, position, pieces, key } = parsed;
   if (study.mate_in !== spec.mate_in) return reject(`this item requires mate in ${spec.mate_in}; set mate_in and compose for that length`);
   if (pieces > spec.max_pieces) return reject(`the board has ${pieces} pieces; this item allows at most ${spec.max_pieces}, including kings`);
+  if (spec.quality && teachingBoards.some(board => boardDistance(position.board, board) < 2))
+    return reject('the position is within one aligned piece edit of a published teaching diagram; compose a different position');
   const copy = existing.find((entry) => entry.key === key);
   if (copy) return reject(`this is a copy of studies/${safeText(copy.name, 30)} (possibly mirrored); compose a different position`);
+  if (spec.theme) {
+    const material = position.board.filter(p => !'.Kk'.includes(p)).sort().join('');
+    if (material !== spec.theme.material) return reject('the material must match the commissioned ensemble');
+  }
 
   const proof = proveMate(position, study.mate_in, { maxWork, analyse: Boolean(spec.quality) });
   switch (proof.reason) {
@@ -310,6 +347,12 @@ export function checkStudy(text, { expectedId, spec, existing = [], maxWork } = 
         const replies = proof.variations.length;
         const answers = variationCount(proof.variations);
         const minimum = spec.quality;
+        if (spec.theme) {
+          const key = proof.keys[0];
+          const from = key.charCodeAt(0) - 97 + 8 * (Number(key[1]) - 1);
+          if (position.board[from] !== spec.theme.lead) return reject('the key must use the commissioned piece');
+          if (replies !== spec.theme.replies) return reject(`the key must leave exactly ${spec.theme.replies} legal replies`);
+        }
         const requirements = [
           [pieces, minimum.min_pieces, 'men on the board'],
           [replies, minimum.min_replies, 'legal replies to the key'],
@@ -346,18 +389,21 @@ function readStudy(file) {
 }
 
 export function loadExistingKeys(dir, { skipName } = {}) {
-  // There are exactly 36 possible names, irrespective of directory contents.
+  // Probe every supported name, including the entire original catalogue.
   if (!statSync(dir).isDirectory()) throw new Error('existing studies path must be a directory');
   const entries = [];
-  for (let i = 1; i <= 36; i++) {
-    const name = `c${String(i).padStart(3, '0')}.json`;
+  for (const id of slotIds) {
+    const name = id + '.json';
     if (name === skipName) continue;
     try {
-      const result = parseStudyData(readStudy(join(dir, name)), { expectedId: basename(name, '.json') });
+      const file = join(dir, name);
+      const entry = lstatSync(file, {throwIfNoEntry: false});
+      if (!entry) continue;
+      if (!entry.isFile()) throw new Error('expected a regular study file');
+      const result = parseStudyData(readStudy(file), { expectedId: id });
       if (!result.ok) throw new Error(result.errors[0]);
       entries.push({ name, key: result.key });
     } catch (error) {
-      if (error.code === 'ENOENT') continue;
       throw new Error(`could not validate merged study ${name}: ${error.message}`);
     }
   }
@@ -393,6 +439,7 @@ function main() {
         throw new Error('gate.json names an invalid study slot or submission');
       }
       if (gate.kind === 'remove') {
+        if (id >= 'c100') loadSpec(values.specs ?? join(ROOT, 'desk/items'), id);
         const what = `removal of ${gate.path} by the desk`;
         summary(`### desk-check: ${what} accepted`);
         process.exitCode = finish(out, { stage, kind: 'remove', accepted: true, item_id: id, summary: what });

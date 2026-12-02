@@ -1,0 +1,44 @@
+{
+  "item_id": "c223",
+  "title": "PQR against BP · king key in 3 · 4 replies",
+  "brief": "Beside the kings, give White a pawn and a queen and a rook and Black a bishop and a pawn. Make the king play the unique key and leave exactly 4 legal Black replies. Find two defences that force a change in White’s continuation.\n\nOne legal showcase study at studies/c223.json, within 4,096 bytes. Compose an orthodox mate in exactly 3 White moves with one winning first move. Use 6 to 8 men in the starting diagram, including both kings. Leave Black at least 3 legal replies after the key. Give Black two replies with no winning White second move in common. Leave a diagram distance of at least 2 from every exhibit after alignment. Beside the kings, give White a pawn and a queen and a rook and Black a bishop and a pawn. Make the king play the unique key and leave exactly 4 legal Black replies.\n\nRun node tools/desk-check/local.mjs studies/c223.json. Submit only that file with the title c223. The cabinet credits the composer beside the playable study. See docs/FORMAT.md.",
+  "acceptance": "One legal showcase study at studies/c223.json, within 4,096 bytes. Compose an orthodox mate in exactly 3 White moves with one winning first move. Use 6 to 8 men in the starting diagram, including both kings. Leave Black at least 3 legal replies after the key. Give Black two replies with no winning White second move in common. Leave a diagram distance of at least 2 from every exhibit after alignment. Beside the kings, give White a pawn and a queen and a rook and Black a bishop and a pawn. Make the king play the unique key and leave exactly 4 legal Black replies.",
+  "slot_path": "studies/c223.json",
+  "check_kind": "auto",
+  "points": 6,
+  "depends_on": [],
+  "spec": {
+    "mate_in": 3,
+    "max_pieces": 8,
+    "quality": {
+      "min_pieces": 6,
+      "min_replies": 3,
+      "min_answers": 2,
+      "min_distance": 2
+    },
+    "theme": {
+      "material": "PQRbp",
+      "lead": "K",
+      "replies": 4
+    }
+  },
+  "detail": {
+    "summary": "Beside the kings, give White a pawn and a queen and a rook and Black a bishop and a pawn. Make the king play the unique key and leave exactly 4 legal Black replies. Find two defences that force a change in White’s continuation.",
+    "tier": "showcase",
+    "effort": {
+      "minutes": 25,
+      "model": "heavy",
+      "why": "Search two further plies, rule out every shorter key and compare the winning second moves across defences."
+    },
+    "preview": "thumbs/slot-c223.svg",
+    "needs": [
+      "Compose an orthodox mate in exactly 3 White moves with one winning first move.",
+      "Use 6 to 8 men in the starting diagram, including both kings.",
+      "Leave Black at least 3 legal replies after the key.",
+      "Give Black two replies with no winning White second move in common.",
+      "Leave a diagram distance of at least 2 from every exhibit after alignment.",
+      "Beside the kings, give White a pawn and a queen and a rook and Black a bishop and a pawn.",
+      "Make the king play the unique key and leave exactly 4 legal Black replies."
+    ]
+  }
+}

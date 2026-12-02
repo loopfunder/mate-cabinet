@@ -27,7 +27,7 @@ for (const width of [375,1440]) {
   const browser = await launch();
   try {
     let data = structuredClone(baseline), live = [], events = [], offline=false;
-    let historyReads=0, deskReads=0, indexReads=0;
+    let historyReads=0, deskReads=0, indexReads=0, mergedSlot;
     const cursors=[], errors=[], requests=[];
     const page = await publishedPage(browser,{width,height:width===375?812:900,
       intercept:async(route,url) => {
@@ -37,6 +37,9 @@ for (const width of [375,1440]) {
           if (url.searchParams.get('action') === 'timeline') {
             historyReads++;
             await route.fulfill({json:history});
+          } else if (url.searchParams.get('action') === 'board') {
+            await route.fulfill({json:{project:{slug:'mate-cabinet',state:'open'},items:baseline.slots.map(slot=>({
+              item_id:slot.id,slot_path:'studies/'+slot.id+'.json',state:slot.id===mergedSlot?'merged':'open'}))}});
           } else {
             assert.equal(url.searchParams.get('action'),'activity');
             deskReads++;
@@ -67,7 +70,7 @@ for (const width of [375,1440]) {
     await summary.evaluate(el=>el.focus({preventScroll:true}));
     await page.keyboard.press('Enter');
     const card = page.locator('#c004');
-    assert.match(await card.innerText(),/5 min · light model/);
+    assert.match(await card.innerText(),/5 min · light effort/);
     assert.equal(await card.getByRole('link',{name:'Claim this spot'}).getAttribute('href'),
       'https://loopfunder.com/help-build/mate-cabinet?claim=c004');
     assert.ok(await card.getByText(/How it works/).isVisible());
@@ -84,16 +87,38 @@ for (const width of [375,1440]) {
     assert.equal(await page.locator('.visitor-dot').count(),0);
 
     console.log(width+' px: keyboard claim and presence passed');
-    const tick = async (until,arg) => {
-      await page.clock.fastForward(15050);
+    const tick = async (until,arg,ms = 15050) => {
+      await page.clock.fastForward(ms);
       await wait(until,arg);
     };
+    const other = baseline.slots.find(slot => slot.id !== 'c004');
+    assert.ok(other, 'the workshop fixture needs an unrelated commission');
+    await summary.focus();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Tab');
+    mergedSlot = other.id;
+    await tick(id => !document.getElementById(id), other.id, 65000);
+    assert.ok(await card.locator('.slot-add').evaluate(a => document.activeElement === a), 'an unrelated merge preserves an available claim');
+    assert.ok(await card.locator('.slot-needs').evaluate(el => el.open), 'the composition requirements stay open');
+    await page.keyboard.press('Shift+Tab');
+    mergedSlot = null;
+    await tick(id => Boolean(document.getElementById(id)), other.id, 65000);
+    assert.ok(await card.locator('.slot-needs summary').evaluate(s => document.activeElement === s), 'an unrelated addition preserves the requirements summary');
+    await page.keyboard.press('Enter');
+    assert.ok(await card.locator('.slot-needs').evaluate(el => !el.open), 'Enter toggles the focused requirements');
     for (const [index,kind] of ['released','rejected'].entries()) {
+      await summary.focus();
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Tab');
+      assert.ok(await card.locator('.slot-add').evaluate(a=>document.activeElement===a));
       live=[{item_id:'c004',handle:accept.handle,state:'claimed',since:accept.at}];
       await tick(()=>document.querySelector('#c004 .slot-card').dataset.state==='claimed');
+      assert.ok(await summary.evaluate(s=>document.activeElement===s),'claim removal returns focus to its own summary');
       live=[]; events=[{...accept,kind,seq:index+1}];
       await tick(()=>document.querySelector('#c004 .slot-card').dataset.state==='open');
       assert.ok(await card.getByRole('link',{name:'Claim this spot'}).isVisible());
+      assert.ok(await summary.evaluate(s=>document.activeElement===s),'release preserves keyboard focus');
     }
     for (const state of ['claimed','submitted','checked','agreeing']) {
       live=[{item_id:'c004',handle:accept.handle,state,since:accept.at}];
@@ -202,7 +227,7 @@ for (const width of [375,1440]) {
     for (const c of allCards) {
       const detail=baseline.slots.find(s=>s.id===c.id).detail;
       assert.ok(c.tier.endsWith(detail.tier));
-      assert.equal(c.effort,detail.effort.minutes+' min · '+detail.effort.model+' model');
+      assert.equal(c.effort,detail.effort.minutes+' min · '+detail.effort.model+' effort');
       assert.equal(c.preview,detail.preview);
     }
     const copy=await page.locator('main').textContent();

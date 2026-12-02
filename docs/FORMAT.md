@@ -1,7 +1,7 @@
 # Study format
 
 A Mate Cabinet contribution adds one file, `studies/c###.json`, at the
-exact `slot_path` of your desk item. Open slots range from `c004` through
+exact `slot_path` of your desk item. The original contribution slots range from `c004` through
 `c033`. Slots `c001` through `c003` contain the opening studies. The current teaching studies occupy reserved slots `c034` through `c036`. Read the [quality guide](QUALITY.md) before composing.
 
 The starting
@@ -31,8 +31,8 @@ of containment, numbers longer than 64 characters, and non-finite numbers.
 
 | Field | Rule |
 | --- | --- |
-| `id` | String from `c001` to `c036`, exactly matching the slot basename. |
-| `title` | 1–60 Unicode code points with at least one letter or number. Letters, combining marks, numbers, normal spaces and the punctuation `& ! ' ’ ( ) , ? - – —` are allowed. Trim surrounding spaces. Use a title without links, markup or invisible controls. |
+| `id` | Commissioned ID in the original range or `c100` through `c299`, exactly matching the slot basename. |
+| `title` | 1–60 Unicode code points with at least one letter or number. Letters, combining marks, numbers, normal spaces and the punctuation `& ' ’ ( ) , ? - – —` and an exclamation mark are allowed. Trim surrounding spaces. Use a title without links, markup or invisible controls. |
 | `mate_in` | JSON number with an exact decimal value of `2` or `3`, matching the base item's `spec.mate_in`. Equivalent spellings such as `2.0` and `30e-1` are allowed. |
 | `fen` | String of at most 128 characters, in the six-field FEN form below. |
 
@@ -129,13 +129,4 @@ move that takes away the last escape or forces the defending king to choose
 between two mating nets. Verify the wrong moves too, especially tempting
 checks that lead to stalemate or a defended escape.
 
-The local composition tool can generate a candidate using your own numeric
-seed. Look through the key and its defences, adjust the composition if useful,
-then choose a title before submitting.
-
-```sh
-node tools/desk-check/compose.mjs c004 --seed 9123 --pieces 4
-```
-
-Inspect the printed position first. If the search exhausts its attempts, change the search seed. Save your finished diagram at your claimed slot’s path, then run the local check. The published collection is licensed for reuse with attribution.
-Submit only a study you have the rights to publish.
+Expanded commissions specify the exact material beside the kings, the piece that plays the key and the legal reply count after the key. Choose the squares and compose the variations. Submit only a study you have the rights to publish.

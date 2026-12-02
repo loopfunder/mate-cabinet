@@ -26,7 +26,7 @@ function happening() {
     }
     const arrivals = published.map(entry => {
       const arrival = cabinet.arrivals.get(entry.id);
-      return {id:entry.id,title:entry.title,status:'Placed by '+(arrival?.handle || entry.author),at:arrival?.at};
+      return {id:entry.id,title:entry.title,status:'Placed by '+cabinet.byline(entry),at:arrival?.at};
     });
     arrivals.sort((a,b) => (Date.parse(b.at)||0) - (Date.parse(a.at)||0));
     rows.push(...arrivals.slice(0,5));
@@ -39,7 +39,7 @@ function happening() {
       return label+' · '+relative(row.at);
     });
     for (const id of previous.keys()) {
-      if (!next.has(id) && !published.some(entry => entry.id === id) && !cabinet.failures) {
+      if (!next.has(id) && cabinet.canClaim(id)) {
         changes.push(id.toUpperCase()+' · Slot reopened');
       }
     }
@@ -116,7 +116,7 @@ function mount() {
     request = batch;
     const start = Date.now();
     try {
-      await pollCabinet(cabinet,{signal:batch.signal});
+      await pollCabinet(cabinet,{signal:batch.signal, onChange:drawCabinet});
       if (batch.signal.aborted) return;
       drawCabinet();
       strip();
@@ -134,7 +134,7 @@ function mount() {
     else void refresh();
     syncVisitors();
   }
-  const replay = replayControls({entries:() => cabinet.entries(),reduced,
+  const replay = replayControls({entries:() => cabinet.entries(),byline:(entry,handle) => cabinet.byline(entry,handle),reduced,
     draw(frame, preferred, animate) {
       drawCabinet(frame, frame.end ? savedTable.id : preferred, animate);
       if (frame.end) savedTable.restore();

@@ -103,3 +103,34 @@ test('publication rechecks uniqueness across the complete merged cabinet', () =>
   assert.equal(skipped[0].file, 'c002.json');
   assert.match(skipped[0].reason, /copy of studies\/c001\.json/);
 });
+
+test('published founding and teaching bylines follow the verified adding commit', {skip:gitSkip}, async () => {
+  const { Cabinet } = await import('../src/live.js');
+  const { readFileSync } = await import('node:fs');
+  const { loadSpec, loadLegacy } = await import('../tools/desk-check/study.mjs');
+  const items = new URL('../desk/items/',import.meta.url).pathname;
+  for (const id of ['c001','c002','c003','c034','c035','c036']) {
+    const file = id+'.json', text = readFileSync(new URL('../studies/'+file,import.meta.url),'utf8');
+    const build = record => {
+      const {index,skipped} = buildStudiesIndex([{file,text,...record}],key=>loadSpec(items,key),loadLegacy(items));
+      assert.deepEqual(skipped,[]);
+      const world = new Cabinet({entries:index.studies,slots:[]});
+      return world.byline(index.studies[0]);
+    };
+    const adding = addedBy(file);
+    assert.equal(build(adding),'@msanchezgrice',id);
+    assert.equal(build({...adding,commit:'0'.repeat(40)}),'msanchezgrice');
+    assert.equal(build({name:'sample',email:'writer@example.invalid'}),'sample');
+  }
+});
+
+test('a matching desk event cannot turn the missing Git credit placeholder into a login', async () => {
+  const {Cabinet} = await import('../src/live.js');
+  const text = JSON.stringify({id:'c004',title:'A change of flight',mate_in:2,fen:'3Q4/p7/8/8/8/8/8/k2K4 w - - 0 1'});
+  const {index,skipped} = buildStudiesIndex([{file:'c004.json',text}],()=>({mate_in:2,max_pieces:4}));
+  assert.deepEqual(skipped,[]);
+  const entry=index.studies[0];
+  const cabinet=new Cabinet({entries:[entry],slots:[]});
+  cabinet.activity({cursor:'1',live:[],events:[{item_id:entry.id,seq:1,kind:'accepted',handle:'unknown'}]});
+  assert.equal(cabinet.byline(entry),'unknown');
+});

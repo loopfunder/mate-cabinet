@@ -48,9 +48,10 @@ const tiers = new Map();
 
 export function markerLabel(row) {
   if (!row) return 'Open';
+  if (row.state === 'unavailable') return 'Unavailable on the desk';
   if (row.state === 'accepted') return 'Accepted · awaiting publication';
-  if (row.state === 'claimed') return row.handle ? `Claimed by ${row.handle}` : 'Claimed';
-  return row.handle ? `Being checked · ${row.handle}` : 'Being checked';
+  if (row.state === 'claimed') return row.handle?.startsWith('~') ? `Claimed by ${row.handle}` : 'Claimed';
+  return row.handle?.startsWith('~') ? `Being checked · ${row.handle}` : 'Being checked';
 }
 
 function paintWorkshop(slots, show) {
@@ -60,6 +61,7 @@ function paintWorkshop(slots, show) {
   if (signature !== slotSignature) {
     slotSignature = signature;
     const expanded = new Set([...slotNodes].filter(([,n]) => n.card.open).map(([id]) => id));
+    const expandedNeeds = new Set([...slotNodes].filter(([,n]) => n.spec.open).map(([id]) => id));
     const openTiers = new Map([...tiers].map(([name,section]) => [name,section.open]));
     slotNodes.clear();
     tiers.clear();
@@ -69,6 +71,7 @@ function paintWorkshop(slots, show) {
       if (!cohort.length) continue;
       const section = element('details', 'slot-tier');
       tiers.set(tier, section);
+      section.dataset.tier = tier;
       section.append(element('summary', '', `${tier[0].toUpperCase() + tier.slice(1)} · ${cohort.length} slots`));
       section.open = openTiers.get(tier) ?? tier === 'starter';
       const cards = element('ul', 'slot-list');
@@ -90,17 +93,17 @@ function paintWorkshop(slots, show) {
           element('strong', 'effort', `${effort.minutes} min · ${effort.model} effort`),
           element('p', 'effort-why', effort.why));
         const spec = element('details', 'slot-needs');
+        spec.open = expandedNeeds.has(id);
         spec.append(element('summary', '', 'Composition requirements'));
         const needs = element('ul');
         for (const line of detail.needs) needs.append(element('li', '', line));
         spec.append(needs);
-        const how = element('p', 'how', 'How it works · Reserve this study, then give the brief to your agent to compose and check the position.');
+        const how = element('p', 'how', 'How it works · Reserve this study, then give the brief to your agent to compose and check the position. Your name appears beside the playable study.');
         const add = element('a', 'slot-add', 'Claim this spot');
-        add.href = `https://loopfunder.com/help-build/mate-cabinet?claim=${id}`;
         card.append(spec, how, add);
         item.append(card);
         cards.append(item);
-        slotNodes.set(id,{card,header,status,how,add,section});
+        slotNodes.set(id,{card,header,status,how,add,section,spec});
       }
       section.append(cards);
       byId('slot-list').append(section);
@@ -108,13 +111,18 @@ function paintWorkshop(slots, show) {
   }
   let open = 0;
   for (const [id,{card,header,status,how,add}] of slotNodes) {
-    const row = cabinet.marker(id);
+    const claimable = cabinet.canClaim(id);
+    const row = cabinet.marker(id) ?? (claimable ? null : {state:'unavailable'});
     const label = markerLabel(row);
     if (label !== status.textContent) status.textContent = label;
     card.dataset.state = row?.state ?? 'open';
     header.title = label;
+    if (!claimable && document.activeElement === add) header.focus({preventScroll:true});
     how.hidden = add.hidden = Boolean(row);
-    if (!row) open++;
+    if (claimable) {
+      add.href = 'https://loopfunder.com/help-build/mate-cabinet?claim=' + id;
+      open++;
+    } else add.removeAttribute('href');
   }
   byId('slot-count').textContent = `${open} open`;
 }
@@ -134,13 +142,13 @@ function paintShelf(outlines, arrivals, landings) {
     details.append(
       element('span', 'card-meta', `${entry.id} · ${entry.tier ?? 'study'}`),
       element('strong', 'card-title', entry.title),
-      element('span', 'card-author', `By ${entry.author}`),
+      element('span', 'card-author', `By ${cabinet.byline(entry)}`),
       element('span', 'card-numbers', `Mate in ${entry.mate_in} · ${entry.pieces} pieces`),
     );
     const arrow = element('span', 'card-arrow', '↗');
     arrow.setAttribute('aria-hidden', 'true');
     const arrival = arrivals.get(entry.id);
-    if (arrival) details.append(element('span', 'arrival-note', `Placed by ${arrival.handle || entry.author}`));
+    if (arrival) details.append(element('span', 'arrival-note', `Placed by ${cabinet.byline(entry)}`));
     a.append(thumbnail(`thumbs/${entry.id}.svg`), details, arrow);
     li.append(a);
     shelf.append(li);
@@ -295,7 +303,7 @@ function showStudy(entry) {
   byId('share-status').textContent = '';
   byId('study-heading').textContent = entry.title;
   byId('stipulation').textContent = `Mate in ${entry.mate_in}`;
-  byId('author').textContent = `By ${entry.author}`;
+  byId('author').textContent = `By ${cabinet.byline(entry)}`;
   byId('pieces').textContent = `${entry.pieces} pieces`;
   byId('board-description').textContent = describeBoard(entry.pos);
   const notes = studyNotes(entry);
@@ -339,15 +347,19 @@ export function saveTable() {
   };
 }
 
+function openSlot({card,section,header}, focusHeader) {
+  card.open = section.open = true;
+  if (focusHeader) header.focus();
+}
+
+let pendingSlot;
 function followHash() {
   const id = location.hash.slice(1);
   const entry = entries.find((candidate) => candidate.id === id);
+  const slot = slotNodes.get(id);
+  pendingSlot = entry || slot ? null : id;
   if (entry) showStudy(entry);
-  else if (slotNodes.has(id)) {
-    const {card,section,header} = slotNodes.get(id);
-    card.open = section.open = true;
-    header.focus();
-  }
+  else if (slot) openSlot(slot, true);
   else if (entries.length && (!current || id === '')) showStudy(entries.find(e => e.id === 'c036') ?? entries.find(e => e.tier === 'showcase') ?? entries[0]);
 }
 
@@ -411,6 +423,8 @@ export function drawCabinet(frame = null, preferred, animate = true) {
   const signature = JSON.stringify([visible.map(({pos,moves,...study}) => study), outlines, [...arrivals]]);
   const focus = document.activeElement;
   const focusId = focus?.closest('[data-slot]')?.dataset.slot;
+  const oldSlot = slotNodes.get(focusId);
+  const tierFocus = focus?.matches('.slot-tier > summary') && focus.parentElement.dataset.tier;
   if (shelfSignature !== signature) {
     const landings = new Set(visible.filter(e => animate && shelfSignature && !previousIds.has(e.id)).map(e => e.id));
     previousIds = new Set(visible.map(e => e.id));
@@ -418,18 +432,40 @@ export function drawCabinet(frame = null, preferred, animate = true) {
     entries = visible;
     paintShelf(outlines, arrivals, landings);
   }
-  paintWorkshop(cabinet.slots(), !frame || frame.end);
+  paintWorkshop(cabinet.listedSlots(), !frame || frame.end);
+  if (pendingSlot && pendingSlot === location.hash.slice(1) && slotNodes.has(pendingSlot)) {
+    // A late board response can reveal the destination after the visitor has tabbed away.
+    openSlot(slotNodes.get(pendingSlot), focus === document.body);
+    pendingSlot = null;
+  }
   const chosen = entries.find(e => e.id === preferred) ?? entries.find(e => e.id === current?.id) ??
     entries.find(e => e.id === location.hash.slice(1)) ?? entries.find(e => e.tier === 'showcase') ?? entries[0];
   if (chosen) {
     if (JSON.stringify(current) !== JSON.stringify(chosen)) showStudy(chosen);
+    else {
+      byId('author').textContent = 'By ' + cabinet.byline(chosen);
+    }
   } else {
     current = null;
     byId('study').hidden = true;
     document.title = 'Mate Cabinet';
   }
-  if (focusId && !focus.isConnected) {
-    (links.get(focusId) ?? slotNodes.get(focusId)?.header ?? byId('replay-link')).focus();
+  // A refresh may rebuild the workshop while a visitor is reading or about to claim.
+  // Return to the same control when it still exists and the action remains available.
+  if (focus && !focus.isConnected && document.activeElement === document.body) {
+    let replacement;
+    if (focusId) {
+      const slot = slotNodes.get(focusId);
+      replacement = links.get(focusId) ?? slot?.header;
+      if (slot && focus === oldSlot?.add && !slot.add.hidden && slot.add.hasAttribute('href')) {
+        replacement = slot.add;
+      } else if (slot && focus === oldSlot?.spec.firstElementChild) {
+        replacement = slot.spec.firstElementChild;
+      }
+    } else if (tierFocus) {
+      replacement = tiers.get(tierFocus)?.firstElementChild;
+    }
+    if (focusId || tierFocus) (replacement ?? byId('replay-link')).focus({preventScroll:true});
   }
   loadStatus.dataset.state = cabinet.catalog.preview ? 'preview' : 'ready';
   loadStatus.textContent = frame && !entries.length ? 'No playable position at this point in the replay.' :
@@ -440,8 +476,8 @@ export function drawCabinet(frame = null, preferred, animate = true) {
 
 try {
   cabinet = new Cabinet(await loadCatalog());
-  drawCabinet(null, location.hash.slice(1), false);
-  if (slotNodes.has(location.hash.slice(1))) followHash();
+  pendingSlot = location.hash.slice(1);
+  drawCabinet(null, pendingSlot, false);
   window.addEventListener('hashchange', followHash);
   window.addEventListener('popstate', followHash);
 } catch {

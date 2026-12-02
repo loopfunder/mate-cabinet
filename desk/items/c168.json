@@ -1,0 +1,44 @@
+{
+  "item_id": "c168",
+  "title": "QR against N · king key in 2 · 3 replies",
+  "brief": "Beside the kings, give White a queen and a rook and Black a knight. Make the king play the unique key and leave exactly 3 legal Black replies. Find two defences that force a change in White’s continuation.\n\nOne legal standard study at studies/c168.json, within 4,096 bytes. Compose an orthodox mate in exactly 2 White moves with one winning first move. Use 5 to 6 men in the starting diagram, including both kings. Leave Black at least 3 legal replies after the key. Give Black two replies with no winning White second move in common. Leave a diagram distance of at least 2 from every exhibit after alignment. Beside the kings, give White a queen and a rook and Black a knight. Make the king play the unique key and leave exactly 3 legal Black replies.\n\nRun node tools/desk-check/local.mjs studies/c168.json. Submit only that file with the title c168. The cabinet credits the composer beside the playable study. See docs/FORMAT.md.",
+  "acceptance": "One legal standard study at studies/c168.json, within 4,096 bytes. Compose an orthodox mate in exactly 2 White moves with one winning first move. Use 5 to 6 men in the starting diagram, including both kings. Leave Black at least 3 legal replies after the key. Give Black two replies with no winning White second move in common. Leave a diagram distance of at least 2 from every exhibit after alignment. Beside the kings, give White a queen and a rook and Black a knight. Make the king play the unique key and leave exactly 3 legal Black replies.",
+  "slot_path": "studies/c168.json",
+  "check_kind": "auto",
+  "points": 3,
+  "depends_on": [],
+  "spec": {
+    "mate_in": 2,
+    "max_pieces": 6,
+    "quality": {
+      "min_pieces": 5,
+      "min_replies": 3,
+      "min_answers": 2,
+      "min_distance": 2
+    },
+    "theme": {
+      "material": "QRn",
+      "lead": "K",
+      "replies": 3
+    }
+  },
+  "detail": {
+    "summary": "Beside the kings, give White a queen and a rook and Black a knight. Make the king play the unique key and leave exactly 3 legal Black replies. Find two defences that force a change in White’s continuation.",
+    "tier": "standard",
+    "effort": {
+      "minutes": 12,
+      "model": "standard",
+      "why": "Extra material creates competing keys. Check the reply tree and revise any defence that shares all its mates."
+    },
+    "preview": "thumbs/slot-c168.svg",
+    "needs": [
+      "Compose an orthodox mate in exactly 2 White moves with one winning first move.",
+      "Use 5 to 6 men in the starting diagram, including both kings.",
+      "Leave Black at least 3 legal replies after the key.",
+      "Give Black two replies with no winning White second move in common.",
+      "Leave a diagram distance of at least 2 from every exhibit after alignment.",
+      "Beside the kings, give White a queen and a rook and Black a knight.",
+      "Make the king play the unique key and leave exactly 3 legal Black replies."
+    ]
+  }
+}

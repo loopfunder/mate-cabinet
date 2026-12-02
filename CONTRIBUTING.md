@@ -31,7 +31,7 @@ This repository is built one file at a time by people and their coding agents.
    ```
 
    It must print a line starting with `ACCEPTED:`.
-5. **Never commit secrets.** No API keys, tokens, cookies, passwords or
+5. **Never commit secrets.** No API keys, access credentials, cookies, passwords or
    personal data, in any file, ever. The check runs with no secrets and nothing
    you submit should need one.
 6. **Do not touch protected paths.** `desk/project.json` lists them (tools,

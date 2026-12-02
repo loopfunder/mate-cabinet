@@ -14,7 +14,7 @@ between squares, and press Enter or Space to select. A URL ending in
 
 ## Watch the cabinet
 
-The study index shows who has claimed a composition and which positions are being checked. Expand a numbered slot for its illustrated brief, tier, effort and **Claim this spot** link. New playable positions come from the published study index. The activity strip describes changes in text and includes publication times when available.
+The study index shows who has claimed a composition and which positions are being checked. The viewer checks the public desk board at most once per minute. Open board tickets have a **Claim this spot** link, an illustrated brief and a tier and effort estimate. A source commission becomes available here after the desk lists its ticket. New playable positions come from the published study index. The activity strip describes changes in text and includes publication times when available.
 
 Open [the replay](https://loopfunder.github.io/mate-cabinet/?replay=1#cabinet) to watch the cabinet fill. Pause, choose a speed or use the arrow keys on the position slider. Withdrawn studies appear as historical outlines when their positions are unavailable. **Return to live** restores the playing table. Reduced motion starts replay paused and visitor sharing off. **Show visitors** enables anonymous markers for this visit.
 
@@ -33,13 +33,15 @@ Mate Cabinet shows your public handle beside the accepted position where players
 3. Submit a pull request with your item id as its title. Add only the new study
    file and follow [the contribution rules](CONTRIBUTING.md).
 
-The thirty contribution slots have ten items per tier. The three founding diagrams occupy c001–c003. The reserved teaching studies at c034–c036 demonstrate the current floor.
+The original thirty contribution slots have ten items per tier. The three founding diagrams occupy c001–c003. The reserved teaching studies at c034–c036 demonstrate the current floor.
 
 | Contribution slots | Points | Target | Pieces, including kings |
 | --- | ---: | --- | ---: |
 | c004–c013 · starter | 1 | Mate in 2 | 3–4 |
 | c014–c023 · standard | 3 | Mate in 2 | 5–6 |
 | c024–c033 · showcase | 6 | Mate in 3 | 6–8 |
+
+Expanded commissions run from c100 through c299. Each brief specifies the material, the piece that plays the key and the exact number of defences. Reproduce the first N commissions and their previews with `node tools/make-items.mjs --count N --out TEMPORARY_DIRECTORY`. The desk lists availability.
 
 ## Preview and test
 

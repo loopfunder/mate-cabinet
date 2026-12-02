@@ -1,11 +1,11 @@
 import { parseFen, legalMoves, moveName, squareName, proveMate, play, inCheck } from './engine.js';
 
 export const pieceNames = { k: 'king', q: 'queen', r: 'rook', b: 'bishop', n: 'knight', p: 'pawn' };
-const idPattern = /^c(?:00[1-9]|0[12][0-9]|03[0-6])(?![\s\S])/;
+import { STUDY_ID as idPattern, isCommissionedSlot, slotIds } from './study-slots.js';
 const authorPattern = /^(?:~?[a-z0-9][a-z0-9-]{0,38}|Cabinet editors)(?![\s\S])/;
 
 export function parseCatalog(data) {
-  if (data?.version !== 1 || !Array.isArray(data.studies) || data.studies.length > 36) {
+  if (data?.version !== 1 || !Array.isArray(data.studies) || data.studies.length > slotIds.length) {
     throw new Error('invalid cabinet index');
   }
   const seen = new Set();
@@ -35,7 +35,7 @@ async function loadJson(relativePath, signal) {
 
 export function validBrief(slot) {
   const detail = slot?.detail;
-  return typeof slot?.id === 'string' && /^c(?:00[4-9]|0[12][0-9]|03[0-3])$/.test(slot.id) &&
+  return isCommissionedSlot(slot?.id) &&
     typeof slot.title === 'string' && typeof detail?.summary === 'string' &&
     detail.preview === `thumbs/slot-${slot.id}.svg` && ['starter','standard','showcase'].includes(detail.tier) &&
     Number.isInteger(detail.effort?.minutes) && detail.effort.minutes > 0 &&

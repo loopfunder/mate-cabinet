@@ -46,7 +46,7 @@ test('desk failure clears live markers, backs off and keeps refreshing published
   const world = new Cabinet(empty);
   world.activity(page([{item_id:slot.id,state:'claimed'}]));
   let requests=0, reads=0;
-  const options={now:1000,readActivity:async()=>{requests++;throw Error('offline');},
+  const options={readBoard:async()=>null,now:1000,readActivity:async()=>{requests++;throw Error('offline');},
     readIndex:async()=>{reads++;return built;}};
   await pollCabinet(world,options);
   await pollCabinet(world,{...options,now:16000});
@@ -83,7 +83,7 @@ test('first activity page can include both a former removal and the acceptance a
 
 test('concurrent removal hides a stale incoming index even when the previous index was empty', async () => {
   const world = new Cabinet(empty);
-  await pollCabinet(world,{readActivity:async()=>page([],[remove]),readIndex:async()=>built});
+  await pollCabinet(world,{readActivity:async()=>page([],[remove]),readIndex:async()=>built,readBoard:async()=>null});
   assert.deepEqual(world.entries(),[]);
   assert.deepEqual(world.slots(),[slot]);
 });
@@ -93,11 +93,29 @@ test('cold withdrawal recovers the named public brief while Pages still carries 
   const detail = {tier:'starter',effort:{minutes:5,model:'light',why:'Follow both replies.'},
     preview:'thumbs/slot-c004.svg',summary:'Compose the position.',needs:['Two replies']};
   let reads=0;
-  const readBoard=async()=>{reads++;return {project:{slug:'mate-cabinet'},items:[
-    {item_id:'c004',title:slot.title,detail,state:'open'},
+  const readBoard=async()=>{reads++;return {project:{slug:'mate-cabinet',state:'open'},items:[
+    {item_id:'c004',slot_path:'studies/c004.json',title:slot.title,detail,state:'open'},
   ]};};
   await pollCabinet(world,{readActivity:async()=>page([],[remove]),readIndex:async()=>built,readBoard});
   assert.equal(reads,1);
   assert.deepEqual(world.slots(),[{...slot,detail}]);
   assert.deepEqual(world.entries(),[]);
+});
+
+test('the cabinet displays themed commissions and follows their live reservations', async () => {
+  const { validBrief } = await import('../src/catalog.js');
+  const { validSlot } = await import('../src/live.js');
+  for (const id of ['c100','c299']) {
+    const item = JSON.parse(readFileSync(new URL('../desk/items/c004.json', import.meta.url)));
+    // Use a historical brief as a schema fixture so this also runs before item import.
+    const brief = {id, title:item.title, detail:{...item.detail, preview:'thumbs/slot-'+id+'.svg'}};
+    assert.ok(validBrief(brief), id + ' missing from the cabinet');
+    const cabinet = new Cabinet({entries:[], slots:[brief]});
+    cabinet.activity(page([{item_id:id, state:'claimed', handle:'~reader'}]));
+    assert.equal(cabinet.marker(id)?.state, 'claimed');
+    for (const blocked of ['c037', 'c099', 'c300']) assert.equal(validSlot(blocked), false);
+    for (const reserved of ['c001', 'c034', 'c035', 'c036']) {
+      assert.equal(validBrief({...brief,id:reserved,detail:{...brief.detail,preview:'thumbs/slot-'+reserved+'.svg'}}),false);
+    }
+  }
 });

@@ -18,9 +18,9 @@ A starter makes the change of plan visible with very little material. Standard a
 
 | Tier | Passing example | Rejected example |
 | --- | --- | --- |
-| Starter | The white king captures the rook on c3. Black’s two king flights call for queen mates on different squares, b4 and b2. [The Rook on c3](../test/fixtures/quality/c004.json) | Only one reply survives the key. Give the black king another flight and make that flight change the mate. [The Single Exit](../test/fixtures/quality/lazy-c004.json) |
-| Standard | After Be5 there are twelve replies. Against …Ne8 White needs Qh8. After …Nf7 White can play Qxf7 or Qg7. [The Bishop Steps Aside](../test/fixtures/quality/c014.json) | There are several replies, yet no pair forces White to choose different moves. [One Threat Suffices](../test/fixtures/quality/lazy-c014.json) |
-| Showcase | After Kf3, …Kh3 demands Qg4 and …Kg5 demands Ra6. The solver has to look through the next Black move to understand both threats. [Shelter on f3](../test/fixtures/quality/c024.json) | Three moves are needed, but there is no pair of defences with disjoint sets of winning second moves. [The Forcing Check](../test/fixtures/quality/lazy-c024.json) |
+| Starter | Compare the queen mates in [The Second Rank](../studies/c034.json). | Only one reply survives the key. Give the black king another flight and make that flight change the mate. [The Single Exit](../test/fixtures/quality/lazy-c004.json) |
+| Standard | Compare the two mating queens in [Two Queens at Work](../studies/c035.json). | There are several replies, yet no pair forces White to choose different moves. [One Threat Suffices](../test/fixtures/quality/lazy-c014.json) |
+| Showcase | Follow the three branches of [Three Roads from b2](../studies/c036.json). | Three moves are needed, but there is no pair of defences with disjoint sets of winning second moves. [The Forcing Check](../test/fixtures/quality/lazy-c024.json) |
 
 Play the three teaching studies on the cabinet’s board. **The Second Rank** uses two mating squares, **Two Queens at Work** divides the work between an original and a promoted queen, and **Three Roads from b2** lets three different defences dictate three different second moves.
 
@@ -30,7 +30,7 @@ Superimpose the two starting diagrams. Only pieces of matching colour and kind c
 
 ## Work limits
 
-The submission fits in 4,096 bytes and the board has 64 squares. The bounded mate search charges one unit per visited search position and per generated move tested for king safety. Tests for a shorter mate, key uniqueness and winning second moves share 1,000,000 units per diagram. At the current eight-man cap, a side has at most seven movers. Even allowing 27 moves per man gives at most 189 moves per side. The pair test therefore compares at most 17,766 pairs of reply sets, each with at most 189 answers, after the bounded search. Material counting scans 64 squares. Distance aligns eight orientations, comparing at most 8 × 8 pairs of men per orientation under current item limits, against at most 35 other slots. Translation offsets are counted as the pairs are compared.
+The submission fits in 4,096 bytes and the board has 64 squares. The bounded mate search charges one unit per visited search position and per generated move tested for king safety. Tests for a shorter mate, key uniqueness and winning second moves share 1,000,000 units per diagram. At the current eight-man cap, a side has at most seven movers. Even allowing 27 moves per man gives at most 189 moves per side. The pair test therefore compares at most 17,766 pairs of reply sets, each with at most 189 answers, after the bounded search. Material counting scans 64 squares. Distance aligns eight orientations, comparing at most 8 × 8 pairs of men per orientation under current item limits, against at most 235 other slots. Translation offsets are counted as the pairs are compared.
 
 ## Check a study
 
@@ -43,7 +43,7 @@ node tools/desk-check/local.mjs studies/c004.json
 An accepted verdict begins with `ACCEPTED:`. A quality rejection gives the measured value, target and shortfall. To practise before claiming a slot, run the checker on a fixture in place.
 
 ```sh
-node tools/desk-check/study.mjs test/fixtures/quality/c004.json
+node tools/desk-check/local.mjs studies/c034.json
 node tools/desk-check/study.mjs test/fixtures/quality/lazy-c004.json
 ```
 
@@ -52,3 +52,5 @@ Local verdicts reflect the neighbours in your checkout. The public gate uses the
 **Your name beside a playable checkmate puzzle**
 
 Mate Cabinet shows your public handle beside the accepted position where players can try White’s first move. The composer credit stays with the puzzle and appears on your contributor page.
+
+The checker also compares new studies with the three published teaching diagrams formerly used for the starter, standard and showcase walkthroughs. A submission must differ by at least two aligned piece edits from each teaching diagram. The same comparison covers translations, rotations and reflections.

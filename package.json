@@ -1,6 +1,7 @@
 {
   "name": "mate-cabinet",
   "private": true,
+  "files": ["index.html", "src", "desk", "studies", "thumbs", "shots", "tools", "test", "docs", "CONTRIBUTING.md", "SECURITY.md", "LICENSE", "LICENSE-STUDIES", "NOTICE"],
   "type": "module",
   "description": "A public cabinet of original chess studies with exactly one key move.",
   "license": "Apache-2.0 AND CC-BY-4.0",

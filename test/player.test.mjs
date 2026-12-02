@@ -85,7 +85,10 @@ test('phone taps focus move feedback and keyboard moves focus the destination', 
   t.mock.method(globalThis, 'fetch', async () => Response.json({
     version: 1, studies: [study], slots: [slot],
   }));
-  await import('../src/main.js');
+  const { cabinet, drawCabinet } = await import('../src/main.js');
+  cabinet.applyBoard({project:{slug:'mate-cabinet',state:'open'},items:[
+    {item_id:'c024',slot_path:'studies/c024.json',state:'open'}]});
+  drawCabinet();
 
   const [entry] = ui.parseCatalog({ version: 1, studies: [study] });
   assert.match(getElementById('key-note').textContent, /promotes a pawn to a knight from a7 to a8/);
