@@ -1,5 +1,6 @@
 import { STUDY_ID, isCommissionedSlot } from './study-slots.js';
 import { loadIndex, validBrief } from './catalog.js';
+import { parseBoard } from './count-line.js';
 
 export const project = 'mate-cabinet';
 export const validSlot = id => typeof id === 'string' && STUDY_ID.test(id);
@@ -41,6 +42,8 @@ export class Cabinet {
 
   applyBoard(board) {
     this.boardAvailable = Boolean(board && Array.isArray(board.items) && board.project?.slug === project);
+    // The board's own counts feed the site's one count line.
+    this.board = this.boardAvailable ? parseBoard(board, project) : null;
     if (!this.boardAvailable) return;
     this.boardRows.clear();
     if (board.project.state !== 'open') return;
@@ -180,18 +183,17 @@ export async function pollCabinet(world, {now = Date.now(), readIndex = loadInde
 }
 
 export function planReplay(entries, timeline) {
-  const steps = [], installed = new Set(), former = new Set();
+  // Removed pieces never appear in public: a removed row is left out entirely,
+  // and a refill arrives as a normal placement.
+  const steps = [], installed = new Set();
   for (const row of timeline?.items ?? []) {
-    if (!validSlot(row?.item_id) || !Number.isFinite(Date.parse(row.accepted_at))) continue;
+    if (!validSlot(row?.item_id) || !Number.isFinite(Date.parse(row.accepted_at)) || row.removed_at) continue;
     steps.push({row, date:row.accepted_at, time:Date.parse(row.accepted_at)});
-    if (Number.isFinite(Date.parse(row.removed_at))) {
-      steps.push({row, date:row.removed_at, time:Date.parse(row.removed_at), remove:true});
-      former.add(row.item_id);
-    } else installed.add(row.item_id);
+    installed.add(row.item_id);
   }
   for (const entry of entries) {
     if (!installed.has(entry.id)) steps.push({row:{item_id:entry.id, title:entry.title, handle:entry.author},
-      date:null, time:former.has(entry.id) ? Infinity : -Infinity});
+      date:null, time:-Infinity});
   }
   steps.sort((a,b) => a.time === b.time ? a.row.item_id.localeCompare(b.row.item_id) : a.time - b.time);
   const published = new Map(entries.map(e => [e.id,e]));
@@ -200,14 +202,11 @@ export function planReplay(entries, timeline) {
     frame(position) {
       const stop = Math.max(0,Math.min(steps.length,Math.floor(position)));
       const visible = new Map();
-      for (const {row,remove} of steps.slice(0,stop)) {
-        if (!remove) visible.set(row.item_id,row);
-        else if (visible.get(row.item_id) === row) visible.delete(row.item_id);
-      }
+      for (const {row} of steps.slice(0,stop)) visible.set(row.item_id,row);
       const last = steps[stop-1], end = stop === steps.length;
-      const outlines = [...visible.values()].filter(row => row.removed_at || !published.has(row.item_id));
+      const outlines = [...visible.values()].filter(row => !published.has(row.item_id));
       return {end, last, date:last?.date,
-        entries:end ? entries : entries.filter(e => visible.has(e.id) && !visible.get(e.id).removed_at),
+        entries:end ? entries : entries.filter(e => visible.has(e.id)),
         outlines:end ? [] : outlines};
     },
   };

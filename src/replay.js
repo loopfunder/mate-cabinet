@@ -16,17 +16,17 @@ export function replayControls({entries, byline, draw, changeMode, reduced}) {
   function seek(step, animate = false) {
     position = step;
     const frame = plan.frame(step), last = frame.last;
-    draw(frame, last && !last.remove ? last.row.item_id : undefined, animate);
+    draw(frame, last ? last.row.item_id : undefined, animate);
     range.value = step;
     const total = frame.entries.length + frame.outlines.length;
     $('replay-count').textContent = `${total} ${total === 1 ? 'study' : 'studies'}`;
     $('replay-date').textContent = frame.date ? dateFormat.format(new Date(frame.date))+' UTC' :
       step ? 'Date unrecorded' : 'Before the first placement';
     const author = last?.row.handle === 'Cabinet editors' ? last.row.handle : validHandle(last?.row.handle);
-    const exhibit = last && !last.row.removed_at && frame.entries.find(entry => entry.id === last.row.item_id);
+    const exhibit = last && frame.entries.find(entry => entry.id === last.row.item_id);
     const credit = exhibit ? byline(exhibit,last.date ? author : undefined) : contributorName(author,author);
     const placed = credit ? 'Placed by '+credit : 'Placed';
-    const event = last ? [last.row.title || last.row.item_id, last.remove ? 'Removed' : placed].join(' · ') : '';
+    const event = last ? [exhibit?.title || last.row.title || last.row.item_id, placed].join(' · ') : '';
     const note = source?.truncated ? 'Partial history' : !source ? 'Published order only' : '';
     $('replay-event').textContent = [event, frame.end ? 'Present cabinet' : '', note].filter(Boolean).join(' · ');
     range.setAttribute('aria-valuetext',[$('replay-date').textContent,$('replay-count').textContent,$('replay-event').textContent].join(', '));

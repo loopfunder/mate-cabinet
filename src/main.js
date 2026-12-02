@@ -2,6 +2,7 @@ import { shade, squareName, inCheck } from './engine.js';
 import { describeBoard, loadCatalog, movesFor, pieceNames, tryMove, studyNotes } from './catalog.js';
 
 import { Cabinet } from './live.js';
+import { countLine, countParts } from './count-line.js';
 
 export let cabinet;
 export const selectedStudy = () => current?.id;
@@ -168,8 +169,6 @@ function paintShelf(outlines, arrivals, landings) {
       element('span','card-meta',`${row.item_id} · Historical position`));
     shelf.append(item);
   }
-  const total = entries.length + outlines.length;
-  byId('study-count').textContent = `${total} ${total === 1 ? 'study' : 'studies'}`;
 }
 
 function setCursor(square, focus = false) {
@@ -416,6 +415,39 @@ byId('copy-link').addEventListener('click', async () => {
 let shelfSignature;
 let previousIds = new Set();
 
+// One count line from the desk board (read with the activity); without it, only
+// the built part shows. During a replay the shelf shows its own running total.
+const words = {built_one:'study', built_many:'studies', item_one:'study slot', item_many:'study slots'};
+const founders = new Set(['c001','c002','c003','c034','c035','c036']);
+// The hero figure shows real built studies: contributors' newest first, then founding showcases.
+let leadSignature;
+function paintLead(visible) {
+  const rank = {showcase:0, standard:1, starter:2, archive:3};
+  const shown = [...visible].sort((a,b) => Number(founders.has(a.id)) - Number(founders.has(b.id)) ||
+    (founders.has(a.id) ? (rank[a.tier] ?? 4) - (rank[b.tier] ?? 4) : 0) || b.id.localeCompare(a.id)).slice(0,6);
+  const signature = JSON.stringify(shown.map(e => [e.id,e.title]));
+  if (signature === leadSignature) return;
+  leadSignature = signature;
+  byId('lead-studies').replaceChildren(...shown.map(entry => {
+    const li = element('li');
+    const a = element('a');
+    a.href = `#${entry.id}`;
+    a.title = `${entry.id.toUpperCase()} · ${entry.title}`;
+    const img = thumbnail(`thumbs/${entry.id}.svg`);
+    img.loading = 'eager';
+    img.alt = `${entry.title}, ${entry.id.toUpperCase()}`;
+    a.append(img);
+    li.append(a);
+    return li;
+  }));
+}
+function showCount(frame, visible, outlines) {
+  const total = visible.length + outlines.length;
+  byId('study-count').textContent = frame && !frame.end
+    ? `${total} ${total === 1 ? 'study' : 'studies'}`
+    : countLine(countParts(visible.map(e => e.id), cabinet.board ?? null, founders), words);
+}
+
 export function drawCabinet(frame = null, preferred, animate = true) {
   const visible = frame?.entries ?? cabinet.entries();
   const outlines = frame?.outlines ?? [];
@@ -433,6 +465,8 @@ export function drawCabinet(frame = null, preferred, animate = true) {
     paintShelf(outlines, arrivals, landings);
   }
   paintWorkshop(cabinet.listedSlots(), !frame || frame.end);
+  showCount(frame, visible, outlines);
+  if (!frame || frame.end) paintLead(visible);
   if (pendingSlot && pendingSlot === location.hash.slice(1) && slotNodes.has(pendingSlot)) {
     // A late board response can reveal the destination after the visitor has tabbed away.
     openSlot(slotNodes.get(pendingSlot), focus === document.body);

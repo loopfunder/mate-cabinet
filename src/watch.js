@@ -38,11 +38,7 @@ function happening() {
       if (previous.get(row.id) !== label) changes.push(label);
       return label+' · '+relative(row.at);
     });
-    for (const id of previous.keys()) {
-      if (!next.has(id) && cabinet.canClaim(id)) {
-        changes.push(id.toUpperCase()+' · Slot reopened');
-      }
-    }
+    // Removals and reopened slots are not announced: a removed study simply leaves the cabinet.
     if (!lines.length) lines.push('Waiting for the first placement.');
     if (lines.join('\n') !== previousText) {
       $('activity-list').replaceChildren(...lines.map(line => {

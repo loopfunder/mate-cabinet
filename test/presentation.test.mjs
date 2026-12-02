@@ -5,10 +5,10 @@ import { readFileSync, statSync } from 'node:fs';
 const page = new URL('../index.html', import.meta.url);
 const html = readFileSync(page, 'utf8');
 
-test('the share preview references a shipped illustration under 200 KB', () => {
-  const image = html.match(/property="og:image" content="(\.\/src\/[^"]+)"/)?.[1];
+test('the share preview references a shipped picture of the site under 400 KB', () => {
+  const image = html.match(/property="og:image" content="(\.\/(?:src|shots)\/[^"]+\.jpg)"/)?.[1];
   assert.ok(image, 'missing project-relative preview image');
-  assert.ok(statSync(new URL(image, page)).size <= 200_000);
+  assert.ok(statSync(new URL(image, page)).size <= 400_000);
   assert.match(html, /name="twitter:card" content="summary_large_image"/);
 });
 

@@ -60,16 +60,19 @@ test('desk failure clears live markers, backs off and keeps refreshing published
   assert.deepEqual(world.entries(),[study]);
 });
 
-test('replay orders placements and removals, keeps historical positions unplayable and restores the exact shelf', () => {
+test('replay leaves a removed occupant out, plays the refill as an arrival and restores the exact shelf', () => {
   const seed = {id:'c001',title:'Reference'};
   const latest = {...history.items[0],accepted_at:'2026-12-02T00:00:00Z',removed_at:null};
   const plan = planReplay([study,seed],{...history,items:[latest,...history.items]});
+  assert.equal(plan.length,2);
   assert.deepEqual(plan.frame(0).entries,[]);
   assert.deepEqual(plan.frame(1).entries,[seed]);
-  assert.deepEqual(plan.frame(2).outlines.map(e=>e.item_id),['c004']);
-  assert.deepEqual(plan.frame(3).outlines,[]);
-  assert.deepEqual(plan.frame(4).entries,[study,seed]);
-  assert.equal(plan.frame(4).date,latest.accepted_at);
+  for (let i = 0; i <= plan.length; i++) {
+    assert.deepEqual(plan.frame(i).outlines,[]);
+    assert.equal(plan.frame(i).last?.row.removed_at ?? null,null);
+  }
+  assert.deepEqual(plan.frame(2).entries,[study,seed]);
+  assert.equal(plan.frame(2).date,latest.accepted_at);
   assert.ok(plan.duration<=Math.min(40000,plan.length*250));
   assert.deepEqual(planReplay([study],null).frame(1).entries,[study]);
 });

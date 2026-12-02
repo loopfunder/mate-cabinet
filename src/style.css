@@ -205,6 +205,20 @@ button,a {
   height: auto;
 }
 
+.lead-studies {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+
+.lead-studies a {
+  display: block;
+  background: #fbf6ea;
+}
+
 .frontispiece figcaption {
   display: flex;
   align-items: center;
@@ -672,6 +686,13 @@ button,a {
     padding: 2px;
   }
   .frontispiece figcaption {
+    display: none;
+  }
+  .lead-studies {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 2px;
+  }
+  .lead-studies li:nth-child(n+5) {
     display: none;
   }
   .lede {
