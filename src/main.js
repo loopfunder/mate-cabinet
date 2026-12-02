@@ -87,7 +87,7 @@ function paintWorkshop(slots, show) {
         header.append(thumbnail(preview, 'slot-plate'), heading);
         const effort = detail.effort;
         card.append(header, element('p', 'slot-summary', detail.summary),
-          element('strong', 'effort', `${effort.minutes} min · ${effort.model} model`),
+          element('strong', 'effort', `${effort.minutes} min · ${effort.model} effort`),
           element('p', 'effort-why', effort.why));
         const spec = element('details', 'slot-needs');
         spec.append(element('summary', '', 'Composition requirements'));

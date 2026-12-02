@@ -94,7 +94,7 @@ test('phone taps focus move feedback and keyboard moves focus the destination', 
   assert.equal(getElementById('analysis').open, false);
   const all = node => [node, ...node.children.flatMap(all)];
   const workshop = all(getElementById('slot-list'));
-  for (const text of [detail.summary, detail.needs[0], detail.effort.why, '35 min · heavy model', 'C024 · showcase']) {
+  for (const text of [detail.summary, detail.needs[0], detail.effort.why, '35 min · heavy effort', 'C024 · showcase']) {
     assert.ok(workshop.some(node => node.textContent === text), text);
   }
   assert.ok(workshop.some(node => node.src === detail.preview));
